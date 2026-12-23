@@ -1,0 +1,122 @@
+# -*- coding: utf-8 -*-
+"""
+app.py - Assisted Browsing (Navegação Auxiliada) skill plugin for nexStudio.
+
+One artifact type, ``task``: a goal in natural language that an AI agent carries out on websites, inside the allowed
+domains, with the sensitive-action rule decided before running. The agent drives the platform's browser server
+(``BROWSER_WS_ENDPOINT``) and the AI provider chosen in the task, with the key of the person who runs it.
+
+Run locally:   NEXSTUDIO_JWKS_URL=https://<nexstudio>/.well-known/nexstudio-skills-jwks.json python app.py
+Validate:      python -m nexstudio_skill.validate app:skill
+"""
+from pathlib import Path
+from typing import Annotated, Any, Dict, List
+
+from pydantic import Field
+
+from nexstudio_skill import Run, Skill, ValidationIssue
+
+from navigator_core.agent.sensitive import _WORDS
+from navigator_core.agent.tools import ACT_TOOLS, READ_TOOLS
+from navigator_core.errors import NavError
+from navigator_core.executor import execute_task
+from navigator_core.providers.catalog import PROVIDERS
+from navigator_core.result import preview_result
+from navigator_core.safe_url import domain_allowed, normalize_url
+from navigator_core.task import check_start, effective_domains, fill, first_problem, input_values, task_from_artifact
+from navigator_core.validation import task_issues
+
+ROOT = Path(__file__).parent
+
+skill = Skill(
+    ROOT / "nexstudio-skill.json",
+    instructions=(
+        "Habilidade Navegação Auxiliada: tarefas em sites cumpridas por um agente de IA a partir de um objetivo em "
+        "linguagem natural. Use `browse_describe` para conhecer modos, fornecedores e a regra de ações sensíveis; "
+        "`browse_validate` antes de gravar uma tarefa; `browse_preview` para ver o que o agente receberia (objetivo "
+        "com as variáveis, endereço inicial e domínios) sem abrir o navegador; `browse_check_address` para saber se "
+        "um endereço cabe nos domínios de uma tarefa; e `browse_execute` (pelo nexStudio) para executar."
+    ),
+)
+
+
+@skill.validator("task")
+def check_task(artifact: Dict[str, Any]) -> List[ValidationIssue]:
+    """Rules of the task beyond its JSON Schema (goal, start address, domains, variables, output fields)."""
+    return task_issues(task_from_artifact(artifact))
+
+
+@skill.executor("task")
+async def run_task(run: Run) -> Dict[str, Any]:
+    """Run a task: preview (no browser, no model) or the real agent."""
+    return await execute_task(run)
+
+
+@skill.tool(scope="read")
+def browse_describe() -> Dict[str, Any]:
+    """Explica como as tarefas funcionam: modos, fornecedores de IA, padrões e a regra de ações sensíveis."""
+    return {
+        "modes": {"ask": {"description": "Só lê: abre páginas dos domínios permitidos, lê, rola e procura texto.",
+                          "tools": list(READ_TOOLS)},
+                  "act": {"description": "Lê e age: também clica, escreve, escolhe opções e aperta teclas.",
+                          "tools": list(ACT_TOOLS)}},
+        "providers": [{"id": key, "label": info.label, "default_model": info.default_model, "key": info.secret}
+                      for key, info in PROVIDERS.items()],
+        "sensitive_actions": {
+            "block": "Padrão. Recusa clicar em botões de compromisso, enviar formulário que não é de busca e escrever "
+                     "em campo de senha ou de cartão; o agente termina como 'incomplete' contando o que faltou.",
+            "allow": "Permite essas ações. Use só quando o objetivo exige enviar algo.",
+            "words": sorted(_WORDS),
+        },
+        "allowed_domains": "Vazio: só o domínio do endereço inicial. '*': qualquer site público. Subdomínios entram "
+                           "juntos. Endereços internos ou privados nunca são abertos.",
+        "limits": "Não há limite de passos: a execução termina quando o agente conclui, quando a pessoa cancela, "
+                  "quando dez ações seguidas falham ou quando o tempo (1 hora) acaba.",
+    }
+
+
+@skill.tool(scope="read")
+def browse_preview(
+    artifact: Annotated[Dict[str, Any], Field(description="A tarefa (artefato 'task') a conferir.")],
+    variables: Annotated[List[Dict[str, str]], Field(
+        description="Valores das variáveis da tarefa, como [{\"name\": \"plano\", \"value\": \"Família\"}].")] = [],
+    start_url: Annotated[str, Field(description="Endereço inicial só desta prévia (vazio usa o da tarefa).",
+                                    max_length=500)] = "",
+) -> Dict[str, Any]:
+    """Mostra o que o agente receberia (objetivo com as variáveis, início, domínios, ferramentas) sem executar."""
+    task = task_from_artifact(artifact)
+    try:
+        problem = first_problem(task)
+        if problem is not None:
+            raise problem
+        values = input_values(task, variables)
+        task_start = fill(task.start_url, values)
+        start = check_start(task, fill(start_url or task.start_url, values), task_start)
+    except NavError as exc:
+        return {"ok": False, "error": exc.as_dict()}
+    return {"ok": True, **preview_result(task, values, start, effective_domains(task, task_start))}
+
+
+@skill.tool(scope="read")
+def browse_check_address(
+    url: Annotated[str, Field(description="Endereço a conferir (https://...).", max_length=500)],
+    allowed_domains: Annotated[List[str], Field(
+        description="Domínios permitidos da tarefa (vazio: só o domínio do endereço inicial).")] = [],
+    start_url: Annotated[str, Field(description="Endereço inicial da tarefa, usado quando a lista está vazia.",
+                                    max_length=500)] = "",
+) -> Dict[str, Any]:
+    """Diz se o agente poderia abrir um endereço numa tarefa com esses domínios (sem acessar o endereço)."""
+    try:
+        normalized, host = normalize_url(url)
+    except NavError as exc:
+        return {"allowed": False, "error": exc.as_dict()}
+    task = task_from_artifact({"name": "x", "goal": "x", "start_url": start_url or normalized,
+                               "allowed_domains": allowed_domains})
+    domains = effective_domains(task, task.start_url)
+    return {"allowed": domain_allowed(host, domains), "url": normalized, "host": host, "allowed_domains": list(domains)}
+
+
+if __name__ == "__main__":  # pragma: no cover - local run
+    import os
+
+    skill.serve(port=int(os.environ.get("PORT", "8000")))

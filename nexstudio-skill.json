@@ -1,0 +1,1122 @@
+{
+  "contract_version": "1.4",
+  "id": "assisted-browsing",
+  "version": "0.1.0",
+  "name": {
+    "pt-BR": "Navegação Auxiliada",
+    "en": "Assisted Browsing"
+  },
+  "description": {
+    "pt-BR": "Um agente de IA cumpre tarefas em sites a partir de um objetivo em linguagem natural: lê páginas, busca informações, preenche e navega dentro dos domínios permitidos.",
+    "en": "An AI agent carries out tasks on websites from a natural-language goal: reads pages, finds information, fills in and navigates within the allowed domains."
+  },
+  "icon": "pi-compass",
+  "publisher": {
+    "name": "Equipe nexNation",
+    "contact": "dev@nexnation.ai"
+  },
+  "mcp": {
+    "path": "/mcp",
+    "domain": "browse"
+  },
+  "artifact_types": [
+    {
+      "type": "task",
+      "label": {
+        "pt-BR": "Tarefa",
+        "en": "Task"
+      },
+      "schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name",
+          "goal"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "description": "Nome da tarefa."
+          },
+          "goal": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "O que o agente deve fazer, em linguagem natural. Use {{variavel}} para valores que mudam a cada execução."
+          },
+          "start_url": {
+            "type": "string",
+            "maxLength": 500,
+            "default": "",
+            "description": "Página onde o agente começa (https://...). Aceita {{variavel}}."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "ask",
+              "act"
+            ],
+            "default": "act",
+            "description": "'ask' só lê páginas; 'act' também clica, escreve e escolhe opções."
+          },
+          "allowed_domains": {
+            "type": "array",
+            "maxItems": 30,
+            "items": {
+              "type": "string",
+              "maxLength": 253
+            },
+            "default": [],
+            "description": "Domínios em que o agente pode abrir páginas (subdomínios entram juntos). Vazio: só o domínio do endereço inicial. '*': qualquer site público."
+          },
+          "sensitive_actions": {
+            "type": "string",
+            "enum": [
+              "block",
+              "allow"
+            ],
+            "default": "block",
+            "description": "'block' recusa comprar, pagar, enviar formulário, excluir, confirmar e escrever senha ou cartão; 'allow' permite."
+          },
+          "output": {
+            "type": "string",
+            "enum": [
+              "text",
+              "fields"
+            ],
+            "default": "text",
+            "description": "'text' devolve uma resposta livre; 'fields' devolve os campos listados em output_fields."
+          },
+          "output_fields": {
+            "type": "array",
+            "maxItems": 30,
+            "default": [],
+            "description": "Campos que o agente devolve quando output é 'fields'.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "type"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                  "description": "Nome do campo em minúsculas, sem espaços (ex.: preco_total)."
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "string",
+                    "number",
+                    "boolean",
+                    "list"
+                  ],
+                  "default": "string",
+                  "description": "Tipo do valor."
+                },
+                "description": {
+                  "type": "string",
+                  "maxLength": 300,
+                  "default": "",
+                  "description": "O que o campo deve conter, para o agente saber o que procurar."
+                }
+              }
+            }
+          },
+          "variables": {
+            "type": "array",
+            "maxItems": 20,
+            "default": [],
+            "description": "Valores que a execução recebe e que entram no texto como {{nome}}.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                  "description": "Nome da variável (usado como {{nome}})."
+                },
+                "label": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "default": "",
+                  "description": "Rótulo mostrado a quem executa."
+                },
+                "required": {
+                  "type": "boolean",
+                  "default": true,
+                  "description": "Se a execução precisa receber o valor."
+                }
+              }
+            }
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "gemini",
+              "openai",
+              "anthropic"
+            ],
+            "default": "gemini",
+            "description": "Fornecedor de IA que conduz o agente (com a chave de quem executa)."
+          },
+          "model": {
+            "type": "string",
+            "maxLength": 80,
+            "default": "",
+            "description": "Modelo do fornecedor. Vazio usa o padrão (gemini-3.8-flash, gpt-5-mini ou claude-sonnet-5-5)."
+          },
+          "screenshots": {
+            "type": "string",
+            "enum": [
+              "none",
+              "final",
+              "each"
+            ],
+            "default": "final",
+            "description": "Capturas de tela: nenhuma, só a final ou uma por passo."
+          },
+          "instructions": {
+            "type": "string",
+            "maxLength": 4000,
+            "default": "",
+            "description": "Orientações extras para o agente (como o site funciona, o que evitar)."
+          }
+        }
+      },
+      "input_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "run",
+              "preview"
+            ],
+            "default": "run",
+            "description": "'run' executa de verdade; 'preview' só mostra o que o agente receberia, sem abrir o navegador."
+          },
+          "variables": {
+            "type": "array",
+            "maxItems": 20,
+            "default": [],
+            "description": "Valores das variáveis da tarefa.",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "value"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[a-z][a-z0-9_]{0,39}$",
+                  "description": "Nome da variável."
+                },
+                "value": {
+                  "type": "string",
+                  "maxLength": 2000,
+                  "description": "Valor."
+                }
+              }
+            }
+          },
+          "start_url": {
+            "type": "string",
+            "maxLength": 500,
+            "default": "",
+            "description": "Endereço inicial só desta execução (vazio usa o da tarefa)."
+          },
+          "pause_seconds": {
+            "type": "number",
+            "minimum": 0,
+            "maximum": 60,
+            "default": 0,
+            "description": "Pausa antes de começar (usada nos testes de cancelamento)."
+          }
+        }
+      },
+      "result_schema": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "mode",
+          "outcome",
+          "answer",
+          "data",
+          "reason",
+          "steps",
+          "pages",
+          "blocked_actions",
+          "provider",
+          "model",
+          "duration_seconds"
+        ],
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "run",
+              "preview"
+            ]
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "done",
+              "incomplete"
+            ]
+          },
+          "answer": {
+            "type": "string"
+          },
+          "data": {
+            "type": "object"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "url": {
+                  "type": "string"
+                },
+                "title": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "blocked_actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "action": {
+                  "type": "string"
+                },
+                "target": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "provider": {
+            "type": "string"
+          },
+          "model": {
+            "type": "string"
+          },
+          "duration_seconds": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      },
+      "list_fields": [
+        "name",
+        "mode",
+        "provider",
+        "start_url"
+      ],
+      "execution": {
+        "max_duration_seconds": 3600,
+        "heartbeat_seconds": 10,
+        "cancellable": true
+      },
+      "screens": {
+        "editor": {
+          "rows": [
+            {
+              "columns": [
+                {
+                  "width": 6,
+                  "component": "text",
+                  "source": "artifact.name",
+                  "label": {
+                    "pt-BR": "Nome"
+                  }
+                },
+                {
+                  "width": 3,
+                  "component": "select",
+                  "source": "artifact.provider",
+                  "label": {
+                    "pt-BR": "Fornecedor IA"
+                  },
+                  "props": {
+                    "options": [
+                      {
+                        "value": "gemini",
+                        "label": "Gemini"
+                      },
+                      {
+                        "value": "openai",
+                        "label": "OpenAI"
+                      },
+                      {
+                        "value": "anthropic",
+                        "label": "Claude"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "width": 3,
+                  "component": "text",
+                  "source": "artifact.model",
+                  "label": {
+                    "pt-BR": "Modelo"
+                  },
+                  "props": {
+                    "placeholder": "Padrão do fornecedor"
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 12,
+                  "component": "textarea",
+                  "source": "artifact.goal",
+                  "label": {
+                    "pt-BR": "Objetivo"
+                  },
+                  "props": {
+                    "rows": 5,
+                    "placeholder": "Ex.: encontre o preço do plano {{plano}} e diga se tem fidelidade."
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 6,
+                  "component": "text",
+                  "source": "artifact.start_url",
+                  "label": {
+                    "pt-BR": "Endereço Inicial"
+                  },
+                  "props": {
+                    "placeholder": "https://"
+                  }
+                },
+                {
+                  "width": 3,
+                  "component": "select",
+                  "source": "artifact.mode",
+                  "label": {
+                    "pt-BR": "Modo"
+                  },
+                  "props": {
+                    "options": [
+                      {
+                        "value": "act",
+                        "label": "Agir"
+                      },
+                      {
+                        "value": "ask",
+                        "label": "Só Ler"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "width": 3,
+                  "component": "select",
+                  "source": "artifact.sensitive_actions",
+                  "label": {
+                    "pt-BR": "Ações Sensíveis"
+                  },
+                  "props": {
+                    "options": [
+                      {
+                        "value": "block",
+                        "label": "Bloquear"
+                      },
+                      {
+                        "value": "allow",
+                        "label": "Permitir"
+                      }
+                    ],
+                    "help": "Comprar, pagar, enviar formulário, excluir, confirmar e escrever senha ou cartão. Bloqueadas, o agente para e conta o que faltou."
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 12,
+                  "component": "list",
+                  "source": "artifact.allowed_domains",
+                  "label": {
+                    "pt-BR": "Domínios Permitidos"
+                  },
+                  "props": {
+                    "placeholder": "exemplo.com.br",
+                    "help": "Subdomínios entram juntos. Vazio: só o domínio do endereço inicial. Use * para qualquer site público."
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 12,
+                  "component": "repeat",
+                  "source": "artifact.variables",
+                  "label": {
+                    "pt-BR": "Variáveis"
+                  },
+                  "props": {
+                    "add_label": "Nova Variável",
+                    "max_items": 20,
+                    "help": "Valores que cada execução recebe; use {{nome}} no objetivo, no endereço ou nas instruções.",
+                    "item": {
+                      "rows": [
+                        {
+                          "columns": [
+                            {
+                              "width": 4,
+                              "component": "text",
+                              "source": "item.name",
+                              "label": {
+                                "pt-BR": "Nome"
+                              }
+                            },
+                            {
+                              "width": 5,
+                              "component": "text",
+                              "source": "item.label",
+                              "label": {
+                                "pt-BR": "Rótulo"
+                              }
+                            },
+                            {
+                              "width": 3,
+                              "component": "toggle",
+                              "source": "item.required",
+                              "label": {
+                                "pt-BR": "Obrigatória"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 6,
+                  "component": "select",
+                  "source": "artifact.output",
+                  "label": {
+                    "pt-BR": "Saída"
+                  },
+                  "props": {
+                    "options": [
+                      {
+                        "value": "text",
+                        "label": "Texto"
+                      },
+                      {
+                        "value": "fields",
+                        "label": "Campos"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "width": 6,
+                  "component": "select",
+                  "source": "artifact.screenshots",
+                  "label": {
+                    "pt-BR": "Capturas"
+                  },
+                  "props": {
+                    "options": [
+                      {
+                        "value": "final",
+                        "label": "Só Final"
+                      },
+                      {
+                        "value": "each",
+                        "label": "Cada Passo"
+                      },
+                      {
+                        "value": "none",
+                        "label": "Nenhuma"
+                      }
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 12,
+                  "component": "repeat",
+                  "source": "artifact.output_fields",
+                  "label": {
+                    "pt-BR": "Campos"
+                  },
+                  "props": {
+                    "add_label": "Novo Campo",
+                    "max_items": 30,
+                    "item": {
+                      "rows": [
+                        {
+                          "columns": [
+                            {
+                              "width": 3,
+                              "component": "text",
+                              "source": "item.name",
+                              "label": {
+                                "pt-BR": "Nome"
+                              }
+                            },
+                            {
+                              "width": 3,
+                              "component": "select",
+                              "source": "item.type",
+                              "label": {
+                                "pt-BR": "Tipo"
+                              },
+                              "props": {
+                                "options": [
+                                  {
+                                    "value": "string",
+                                    "label": "Texto"
+                                  },
+                                  {
+                                    "value": "number",
+                                    "label": "Número"
+                                  },
+                                  {
+                                    "value": "boolean",
+                                    "label": "Sim/Não"
+                                  },
+                                  {
+                                    "value": "list",
+                                    "label": "Lista"
+                                  }
+                                ]
+                              }
+                            },
+                            {
+                              "width": 6,
+                              "component": "text",
+                              "source": "item.description",
+                              "label": {
+                                "pt-BR": "Descrição"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  },
+                  "visible_if": {
+                    "source": "artifact.output",
+                    "equals": "fields"
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 12,
+                  "component": "textarea",
+                  "source": "artifact.instructions",
+                  "label": {
+                    "pt-BR": "Instruções Extras"
+                  },
+                  "props": {
+                    "rows": 3
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "test_input": {
+          "rows": [
+            {
+              "columns": [
+                {
+                  "width": 4,
+                  "component": "select",
+                  "source": "input.mode",
+                  "label": {
+                    "pt-BR": "Modo"
+                  },
+                  "props": {
+                    "options": [
+                      {
+                        "value": "run",
+                        "label": "Executar"
+                      },
+                      {
+                        "value": "preview",
+                        "label": "Prévia"
+                      }
+                    ]
+                  }
+                },
+                {
+                  "width": 8,
+                  "component": "text",
+                  "source": "input.start_url",
+                  "label": {
+                    "pt-BR": "Endereço Inicial"
+                  },
+                  "props": {
+                    "placeholder": "Vazio usa o da tarefa"
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 12,
+                  "component": "repeat",
+                  "source": "input.variables",
+                  "label": {
+                    "pt-BR": "Variáveis"
+                  },
+                  "props": {
+                    "add_label": "Novo Valor",
+                    "max_items": 20,
+                    "item": {
+                      "rows": [
+                        {
+                          "columns": [
+                            {
+                              "width": 4,
+                              "component": "text",
+                              "source": "item.name",
+                              "label": {
+                                "pt-BR": "Nome"
+                              }
+                            },
+                            {
+                              "width": 8,
+                              "component": "text",
+                              "source": "item.value",
+                              "label": {
+                                "pt-BR": "Valor"
+                              }
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "result": {
+          "rows": [
+            {
+              "columns": [
+                {
+                  "width": 8,
+                  "component": "markdown",
+                  "source": "execution.result.answer",
+                  "label": {
+                    "pt-BR": "Resposta"
+                  }
+                },
+                {
+                  "width": 4,
+                  "component": "timeline",
+                  "label": {
+                    "pt-BR": "Andamento"
+                  },
+                  "source": "execution.events"
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 12,
+                  "component": "json",
+                  "source": "execution.result.data",
+                  "label": {
+                    "pt-BR": "Dados"
+                  },
+                  "visible_if": {
+                    "source": "execution.input.mode",
+                    "equals": "run"
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 4,
+                  "component": "metric",
+                  "source": "execution.result.steps",
+                  "label": {
+                    "pt-BR": "Passos"
+                  },
+                  "props": {
+                    "format": "integer"
+                  }
+                },
+                {
+                  "width": 4,
+                  "component": "metric",
+                  "source": "execution.result.duration_seconds",
+                  "label": {
+                    "pt-BR": "Duração"
+                  },
+                  "props": {
+                    "unit": "s",
+                    "format": "decimal"
+                  }
+                },
+                {
+                  "width": 4,
+                  "component": "markdown",
+                  "source": "execution.result.reason",
+                  "label": {
+                    "pt-BR": "Motivo"
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 12,
+                  "component": "image",
+                  "source": "execution.files.captura_final",
+                  "label": {
+                    "pt-BR": "Tela Final"
+                  },
+                  "props": {
+                    "height": 420
+                  }
+                }
+              ]
+            },
+            {
+              "columns": [
+                {
+                  "width": 6,
+                  "component": "table",
+                  "source": "execution.result.pages",
+                  "label": {
+                    "pt-BR": "Páginas"
+                  },
+                  "props": {
+                    "columns": [
+                      {
+                        "key": "title",
+                        "label": "Título"
+                      },
+                      {
+                        "key": "url",
+                        "label": "Endereço"
+                      }
+                    ],
+                    "page_size": 10
+                  }
+                },
+                {
+                  "width": 6,
+                  "component": "table",
+                  "source": "execution.result.blocked_actions",
+                  "label": {
+                    "pt-BR": "Bloqueios"
+                  },
+                  "props": {
+                    "columns": [
+                      {
+                        "key": "action",
+                        "label": "Ação"
+                      },
+                      {
+                        "key": "reason",
+                        "label": "Motivo"
+                      }
+                    ],
+                    "page_size": 10
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "docs": {
+    "overview": "docs/overview.md",
+    "mcp_manual": "docs/mcp.md",
+    "coach_guide": "docs/coach.md",
+    "errors": "docs/errors.md",
+    "changelog": "CHANGELOG.md"
+  },
+  "acceptance": [
+    {
+      "id": "task-preview-ok",
+      "artifact_type": "task",
+      "artifact": {
+        "name": "Preço do Plano",
+        "goal": "Encontre o preço do plano {{plano}} e diga se tem fidelidade.",
+        "start_url": "https://exemplo.com.br/planos",
+        "mode": "act",
+        "variables": [
+          {
+            "name": "plano",
+            "label": "Plano",
+            "required": true
+          }
+        ]
+      },
+      "input": {
+        "mode": "preview",
+        "variables": [
+          {
+            "name": "plano",
+            "value": "Família"
+          }
+        ]
+      },
+      "expect": {
+        "status": "succeeded",
+        "result_contains": {
+          "mode": "preview",
+          "outcome": "done",
+          "steps": 0
+        }
+      }
+    },
+    {
+      "id": "task-preview-fields",
+      "artifact_type": "task",
+      "artifact": {
+        "name": "Preço do Plano",
+        "goal": "Encontre o preço do plano {{plano}} e diga se tem fidelidade.",
+        "start_url": "https://exemplo.com.br/planos",
+        "mode": "ask",
+        "variables": [
+          {
+            "name": "plano",
+            "label": "Plano",
+            "required": true
+          }
+        ],
+        "output": "fields",
+        "output_fields": [
+          {
+            "name": "preco",
+            "type": "number",
+            "description": "Preço mensal em reais."
+          }
+        ]
+      },
+      "input": {
+        "mode": "preview",
+        "variables": [
+          {
+            "name": "plano",
+            "value": "Básico"
+          }
+        ]
+      },
+      "expect": {
+        "status": "succeeded",
+        "result_contains": {
+          "mode": "preview",
+          "data": {
+            "output": "fields"
+          }
+        }
+      }
+    },
+    {
+      "id": "task-fails-empty-goal",
+      "artifact_type": "task",
+      "artifact": {
+        "name": "Preço do Plano",
+        "goal": "   ",
+        "start_url": "https://exemplo.com.br/planos",
+        "mode": "act",
+        "variables": []
+      },
+      "input": {
+        "mode": "preview"
+      },
+      "expect": {
+        "status": "failed",
+        "error_code": "EMPTY_GOAL"
+      }
+    },
+    {
+      "id": "task-fails-domain",
+      "artifact_type": "task",
+      "artifact": {
+        "name": "Preço do Plano",
+        "goal": "Encontre o preço do plano {{plano}} e diga se tem fidelidade.",
+        "start_url": "https://exemplo.com.br/planos",
+        "mode": "act",
+        "variables": [
+          {
+            "name": "plano",
+            "label": "Plano",
+            "required": true
+          }
+        ],
+        "allowed_domains": [
+          "outro.com.br"
+        ]
+      },
+      "input": {
+        "mode": "preview",
+        "variables": [
+          {
+            "name": "plano",
+            "value": "Família"
+          }
+        ]
+      },
+      "expect": {
+        "status": "failed",
+        "error_code": "DOMAIN_NOT_ALLOWED"
+      }
+    },
+    {
+      "id": "task-fails-missing-variable",
+      "artifact_type": "task",
+      "artifact": {
+        "name": "Preço do Plano",
+        "goal": "Encontre o preço do plano {{plano}} e diga se tem fidelidade.",
+        "start_url": "https://exemplo.com.br/planos",
+        "mode": "act",
+        "variables": [
+          {
+            "name": "plano",
+            "label": "Plano",
+            "required": true
+          }
+        ]
+      },
+      "input": {
+        "mode": "preview"
+      },
+      "expect": {
+        "status": "failed",
+        "error_code": "MISSING_VARIABLE"
+      }
+    },
+    {
+      "id": "task-cancel",
+      "artifact_type": "task",
+      "artifact": {
+        "name": "Preço do Plano",
+        "goal": "Encontre o preço do plano {{plano}} e diga se tem fidelidade.",
+        "start_url": "https://exemplo.com.br/planos",
+        "mode": "act",
+        "variables": [
+          {
+            "name": "plano",
+            "label": "Plano",
+            "required": true
+          }
+        ]
+      },
+      "input": {
+        "mode": "preview",
+        "pause_seconds": 30,
+        "variables": [
+          {
+            "name": "plano",
+            "value": "Família"
+          }
+        ]
+      },
+      "cancel_after_seconds": 1,
+      "expect": {
+        "status": "cancelled"
+      }
+    }
+  ],
+  "user_secrets": [
+    {
+      "name": "GOOGLE_API_KEY",
+      "label": {
+        "pt-BR": "Chave Gemini",
+        "en": "Gemini Key"
+      },
+      "description": {
+        "pt-BR": "Sua chave do Google AI Studio, usada quando a tarefa escolhe o Gemini. O consumo e a cobrança ficam na sua conta.",
+        "en": "Your Google AI Studio key, used when the task picks Gemini. Usage is billed to your account."
+      },
+      "help_url": "https://aistudio.google.com/apikey",
+      "required": false
+    },
+    {
+      "name": "OPENAI_API_KEY",
+      "label": {
+        "pt-BR": "Chave OpenAI",
+        "en": "OpenAI Key"
+      },
+      "description": {
+        "pt-BR": "Sua chave da OpenAI, usada quando a tarefa escolhe a OpenAI. O consumo e a cobrança ficam na sua conta.",
+        "en": "Your OpenAI key, used when the task picks OpenAI. Usage is billed to your account."
+      },
+      "help_url": "https://platform.openai.com/api-keys",
+      "required": false
+    },
+    {
+      "name": "ANTHROPIC_API_KEY",
+      "label": {
+        "pt-BR": "Chave Claude",
+        "en": "Claude Key"
+      },
+      "description": {
+        "pt-BR": "Sua chave da Anthropic, usada quando a tarefa escolhe o Claude. O consumo e a cobrança ficam na sua conta.",
+        "en": "Your Anthropic key, used when the task picks Claude. Usage is billed to your account."
+      },
+      "help_url": "https://console.anthropic.com/settings/keys",
+      "required": false
+    }
+  ]
+}
