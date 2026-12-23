@@ -46,6 +46,26 @@ Diz se o agente poderia abrir um endereço numa tarefa com esses domínios, sem 
 Resposta: `{"allowed": bool, "url", "host", "allowed_domains"}` ou `{"allowed": false, "error": {...}}` para endereço
 interno ou inválido.
 
+### `browse_assist_turn` (leitura)
+
+Um passo do assistente da extensão de navegador **nex-navigator** (painel ao lado da aba da pessoa; guia em
+`docs/assistente.md`). Não é para o Coach. A extensão roda o laço na aba da pessoa e chama esta ferramenta pela rota
+`POST /api/skills/assisted-browsing/tools/browse_assist_turn` do nexStudio, que manda junto a chave da pessoa: a chave
+nunca chega ao navegador.
+
+| Argumento | Tipo | O que é |
+|---|---|---|
+| `messages` | lista | Conversa neutra: `{role: "user", text, page?}`, `{role: "assistant", text, tool_calls, raw}` e `{role: "tool", results: [{id, name, content}` ou `{id, name, page}]}`. `page` é `{url, title, text, part, parts}`. |
+| `provider` | texto | `gemini` (padrão), `openai` ou `anthropic`. |
+| `model` | texto | Modelo (vazio usa o padrão do fornecedor). |
+| `mode` | texto | `ask` (só lê) ou `act` (também clica, escreve, escolhe e aperta teclas). |
+| `page_url` | texto | Endereço da aba quando a pessoa escreveu. |
+
+O texto das páginas é emoldurado como conteúdo de terceiros pelo próprio plugin, e só as duas leituras mais recentes
+vão inteiras ao modelo. Resposta: `{"ok": true, "text", "tool_calls": [{id, name, args}], "raw", "usage": {provider,
+model, prompt_tokens, completion_tokens}}` (`raw` volta na próxima chamada, na mensagem `assistant`) ou
+`{"ok": false, "error": {code, what, why, fix}}`. A vez termina quando o modelo chama `reply`.
+
 ## Execução (`browse_execute`)
 
 Entrada (`input_schema`):

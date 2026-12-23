@@ -112,6 +112,19 @@ O navegador da plataforma não está configurado para esta habilidade ou não re
 Como corrigir: tente de novo em alguns minutos. Se continuar, peça ao operador para conferir o servidor de navegador
 do plugin (`BROWSER_WS_ENDPOINT`). A **Prévia** da tarefa funciona mesmo sem navegador.
 
+## BAD_CONVERSATION
+
+A conversa enviada pela extensão nex-navigator a `browse_assist_turn` não está no formato esperado (versão antiga da
+extensão ou conversa longa demais).
+
+Como corrigir: atualize a extensão para a versão mais nova e comece uma **Nova Conversa** no painel.
+
+## UNKNOWN_PROVIDER
+
+A extensão pediu um fornecedor de IA que o plugin não conhece.
+
+Como corrigir: escolha Gemini, OpenAI ou Claude nas configurações da extensão.
+
 ## UNEXPECTED_ERROR
 
 O plugin encontrou uma situação que não tratou.

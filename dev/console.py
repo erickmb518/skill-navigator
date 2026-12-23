@@ -130,6 +130,26 @@ class Console:
                                 status_code=422)
         return JSONResponse({"execution_id": execution.id})
 
+    async def skill_tool(self, request: Request) -> Response:
+        """
+        The nexStudio route ``POST /api/skills/{skill_id}/tools/{tool}``, for the nex-navigator extension in local mode.
+
+        The real route adds the person's keys itself; here the extension sends test keys in ``X-Console-Keys`` (JSON),
+        kept only in the browser's memory. Only read tools are served, as the real route does without confirmation.
+        """
+        tool = request.path_params["tool"]
+        if request.path_params["skill_id"] != skill.manifest.id:
+            return JSONResponse({"detail": "habilidade não instalada neste console"}, status_code=404)
+        if tool not in {"browse_assist_turn", "browse_describe", "browse_preview", "browse_check_address"}:
+            return JSONResponse({"detail": f"ferramenta '{tool}' não disponível pela rota"}, status_code=404)
+        body = await request.json()
+        try:
+            keys = json.loads(request.headers.get("x-console-keys") or "{}")
+        except ValueError:
+            keys = {}
+        answer = await self._call(tool, body.get("arguments") or {}, _secrets_header(keys))
+        return JSONResponse({"tool": tool, "scope": "read", "result": answer})
+
     async def cancel(self, request: Request) -> Response:
         return JSONResponse(await self._call(f"{self.domain}_cancel",
                                              {"execution_id": request.path_params["eid"]}, {}))
@@ -159,6 +179,7 @@ class Console:
             Route("/api/run", self.run, methods=["POST"]),
             Route("/api/run/{eid}", self.status), Route("/api/run/{eid}/cancel", self.cancel, methods=["POST"]),
             Route("/api/run/{eid}/files/{fid}", self.file),
+            Route("/api/skills/{skill_id}/tools/{tool}", self.skill_tool, methods=["POST"]),
         ])
 
 

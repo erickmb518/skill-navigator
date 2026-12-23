@@ -30,6 +30,12 @@ bash dev/rodar_local.sh      # instala na primeira vez, sobe o navegador e abre 
 Digite a sua chave de IA em **Minhas Chaves** (fica só na memória da página). As tarefas salvas ficam em
 `dev/.tarefas.json`, fora do Git.
 
+### Extensão nex-navigator
+
+O plugin também atende a extensão de navegador **nex-navigator** (assistente no painel lateral, na aba da pessoa) pela
+ferramenta `browse_assist_turn`. Guia: `docs/assistente.md`. O console local responde a mesma rota do nexStudio, então a
+extensão pode ser testada contra ele (Configurações > Console Local).
+
 ### Navegador
 
 O plugin não carrega navegador: conecta no servidor indicado em `BROWSER_WS_ENDPOINT` (`ws://...`), declarado em

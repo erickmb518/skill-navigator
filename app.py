@@ -14,9 +14,10 @@ from typing import Annotated, Any, Dict, List
 
 from pydantic import Field
 
-from nexstudio_skill import Run, Skill, ValidationIssue
+from nexstudio_skill import Run, Skill, ValidationIssue, current_call
 
 from navigator_core.agent.sensitive import _WORDS
+from navigator_core.assist import assist_turn
 from navigator_core.agent.tools import ACT_TOOLS, READ_TOOLS
 from navigator_core.errors import NavError
 from navigator_core.executor import execute_task
@@ -35,7 +36,8 @@ skill = Skill(
         "linguagem natural. Use `browse_describe` para conhecer modos, fornecedores e a regra de ações sensíveis; "
         "`browse_validate` antes de gravar uma tarefa; `browse_preview` para ver o que o agente receberia (objetivo "
         "com as variáveis, endereço inicial e domínios) sem abrir o navegador; `browse_check_address` para saber se "
-        "um endereço cabe nos domínios de uma tarefa; e `browse_execute` (pelo nexStudio) para executar."
+        "um endereço cabe nos domínios de uma tarefa; e `browse_execute` (pelo nexStudio) para executar. "
+        "`browse_assist_turn` é da extensão nex-navigator (assistente na aba da pessoa), não do Coach."
     ),
 )
 
@@ -114,6 +116,20 @@ def browse_check_address(
                                "allowed_domains": allowed_domains})
     domains = effective_domains(task, task.start_url)
     return {"allowed": domain_allowed(host, domains), "url": normalized, "host": host, "allowed_domains": list(domains)}
+
+
+@skill.tool(scope="read")
+async def browse_assist_turn(
+    messages: Annotated[List[Dict[str, Any]], Field(
+        description="Conversa do assistente em formato neutro: {role: user, text, page?}, {role: assistant, text, "
+                    "tool_calls, raw} e {role: tool, results: [{id, name, content | page}]}.")],
+    provider: Annotated[str, Field(description="gemini, openai ou anthropic.", max_length=20)] = "gemini",
+    model: Annotated[str, Field(description="Modelo (vazio usa o padrão do fornecedor).", max_length=100)] = "",
+    mode: Annotated[str, Field(description="ask (só lê) ou act (também age).", max_length=10)] = "ask",
+    page_url: Annotated[str, Field(description="Endereço da aba quando a pessoa escreveu.", max_length=2000)] = "",
+) -> Dict[str, Any]:
+    """Próximo passo do assistente da extensão nex-navigator: chama a IA com a chave da pessoa e devolve a ação."""
+    return await assist_turn(provider, model, mode, page_url, messages, current_call().secret)
 
 
 if __name__ == "__main__":  # pragma: no cover - local run

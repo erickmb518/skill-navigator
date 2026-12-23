@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.2.0 (2026-12-23)
+
+- Ferramenta `browse_assist_turn` (leitura) para a extensão de navegador nex-navigator: um passo do assistente na aba
+  da pessoa, com a IA chamada no plugin e a chave da pessoa vinda do nexStudio (guia em `docs/assistente.md`).
+- Erros `BAD_CONVERSATION` e `UNKNOWN_PROVIDER`.
+- `MODEL_KEY_MISSING` com texto que vale para tarefa e assistente.
+- Console local: a rota `POST /api/skills/assisted-browsing/tools/{tool}`, igual à do nexStudio, para testar a
+  extensão sem login.
+
 ## 0.1.1 (2026-12-23)
 
 - Chave Gemini inválida (o Gemini responde 400, não 401) agora termina em `MODEL_KEY_REJECTED`, com a orientação de

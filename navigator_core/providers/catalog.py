@@ -54,8 +54,8 @@ def build(provider: str, model: str, secret: Callable[[str], str],
     info = PROVIDERS[provider]
     key = (secret(info.secret) or os.environ.get(info.secret) or "").strip()
     if not key:
-        raise NavError("MODEL_KEY_MISSING", f"A tarefa usa {info.label}, mas a sua chave {info.label} não foi "
-                       "cadastrada.",
+        raise NavError("MODEL_KEY_MISSING", f"O fornecedor escolhido é {info.label}, mas a sua chave "
+                       f"{info.label} não foi cadastrada.",
                        f"Cada pessoa usa a própria chave ({info.secret}) e esta execução chegou sem ela.",
                        f"Cadastre a sua chave {info.label} em Minha Chave da habilidade ou troque o Fornecedor IA "
                        "da tarefa por um de que você tem chave.")
