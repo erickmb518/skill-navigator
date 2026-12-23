@@ -97,6 +97,15 @@ def test_missing_and_rejected_keys(monkeypatch) -> None:
         asyncio.run(go())
     assert rejected.value.code == "MODEL_KEY_REJECTED"
 
+    async def gemini():
+        answer = {"error": {"code": 400, "message": "API key not valid. Please pass a valid API key."}}
+        async with _client(lambda request: httpx.Response(400, json=answer)) as client:
+            await catalog.build("gemini", "", lambda key: "k", client).complete("s", HISTORY[:1], TOOLS)
+
+    with pytest.raises(NavError) as invalid:
+        asyncio.run(gemini())
+    assert invalid.value.code == "MODEL_KEY_REJECTED"
+
 
 def test_retries_then_fails(monkeypatch) -> None:
     calls = []

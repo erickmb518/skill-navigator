@@ -1,0 +1,42 @@
+[
+  {
+    "id": "livros",
+    "artifact": {
+      "name": "Livro Mais Barato",
+      "goal": "Na categoria {{categoria}}, encontre o livro mais barato da primeira página e diga o título, o preço e se está em estoque.",
+      "start_url": "https://books.toscrape.com/",
+      "mode": "act",
+      "allowed_domains": [],
+      "sensitive_actions": "block",
+      "output": "fields",
+      "output_fields": [
+        {"name": "titulo", "type": "string", "description": "Título do livro."},
+        {"name": "preco", "type": "number", "description": "Preço em libras, só o número."},
+        {"name": "em_estoque", "type": "boolean", "description": "Se está disponível."}
+      ],
+      "variables": [{"name": "categoria", "label": "Categoria", "required": true}],
+      "provider": "gemini",
+      "model": "",
+      "screenshots": "final",
+      "instructions": "As categorias ficam na coluna da esquerda."
+    }
+  },
+  {
+    "id": "wikipedia",
+    "artifact": {
+      "name": "Resumo Wikipédia",
+      "goal": "Leia o artigo e resuma em 3 frases o que é {{tema}}, com o ano mais importante citado.",
+      "start_url": "https://pt.wikipedia.org/wiki/{{tema}}",
+      "mode": "ask",
+      "allowed_domains": ["pt.wikipedia.org"],
+      "sensitive_actions": "block",
+      "output": "text",
+      "output_fields": [],
+      "variables": [{"name": "tema", "label": "Tema", "required": true}],
+      "provider": "gemini",
+      "model": "",
+      "screenshots": "final",
+      "instructions": ""
+    }
+  }
+]

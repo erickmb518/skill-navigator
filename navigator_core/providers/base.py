@@ -104,7 +104,7 @@ class Provider:
                 last = f"falha de rede ({type(exc).__name__})"
                 await asyncio.sleep(2 ** attempt)
                 continue
-            if response.status_code in (401, 403):
+            if response.status_code in (401, 403) or _key_problem(response):
                 raise NavError("MODEL_KEY_REJECTED", f"A sua chave {self.label} foi recusada.",
                                f"O fornecedor respondeu {response.status_code} (chave inválida, revogada ou sem "
                                "acesso a este modelo).",
@@ -127,6 +127,14 @@ class Provider:
         raise NavError("MODEL_FAILED", f"O modelo '{self.model}' não respondeu.",
                        f"Depois de {RETRIES} tentativas, {last}.",
                        "Tente de novo em alguns minutos; se for limite de uso, confira o saldo da sua conta.")
+
+
+def _key_problem(response: httpx.Response) -> bool:
+    """True for a 400 that is about the key (Gemini answers an invalid key with 400, not 401)."""
+    if response.status_code != 400:
+        return False
+    text = _message(response).lower()
+    return "api key" in text or "api_key" in text
 
 
 def _message(response: httpx.Response) -> str:

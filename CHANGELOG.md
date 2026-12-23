@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.1.1 (2026-12-23)
+
+- Chave Gemini inválida (o Gemini responde 400, não 401) agora termina em `MODEL_KEY_REJECTED`, com a orientação de
+  cadastrar a chave de novo, em vez de `MODEL_FAILED`.
+- Console de teste local (`dev/console.py`, `dev/rodar_local.sh`): monta, valida e executa tarefas no computador,
+  fazendo o papel do nexStudio.
+
 ## 0.1.0 (2026-12-23)
 
 Primeira versão da Navegação Auxiliada (contrato 1.4).

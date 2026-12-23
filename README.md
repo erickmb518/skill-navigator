@@ -18,6 +18,18 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 Para subir localmente: `NEXSTUDIO_JWKS_URL=<nexStudio>/.well-known/nexstudio-skills-jwks.json python app.py`.
 
+### Console de teste
+
+Uma tela local que faz o papel do nexStudio (tokens, execuções, arquivos) para montar, validar e executar tarefas,
+com exemplos prontos em `dev/exemplos.json`:
+
+```bash
+bash dev/rodar_local.sh      # instala na primeira vez, sobe o navegador e abre http://127.0.0.1:8792
+```
+
+Digite a sua chave de IA em **Minhas Chaves** (fica só na memória da página). As tarefas salvas ficam em
+`dev/.tarefas.json`, fora do Git.
+
 ### Navegador
 
 O plugin não carrega navegador: conecta no servidor indicado em `BROWSER_WS_ENDPOINT` (`ws://...`), declarado em

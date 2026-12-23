@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Navegação Auxiliada · Console Local</title>
+<style>
+  :root { --bg:#141211; --s1:#1d1b1a; --s2:#262322; --field:#2e2a28; --text:#f5f5f4; --muted:#a8a29e; --brand:#f59e0b;
+          --ok:#4ade80; --bad:#f87171; --warn:#fbbf24; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:14px/1.45 system-ui, sans-serif; }
+  header { padding:14px 22px; border-bottom:1px solid var(--s2); display:flex; gap:12px; align-items:baseline; }
+  header h1 { margin:0; font-size:17px; } header small { color:var(--muted); font-size:12px; }
+  main { display:grid; grid-template-columns:minmax(380px, 1fr) minmax(380px, 1fr); gap:16px; padding:16px 22px; }
+  section { background:var(--s1); border-radius:10px; padding:14px 16px; margin-bottom:16px; }
+  h2 { margin:0 0 10px; font-size:13px; font-weight:600; color:var(--muted); }
+  label { display:block; font-size:12px; color:var(--muted); margin:10px 0 4px; }
+  input, select, textarea { width:100%; background:var(--field); color:var(--text); border:0; border-radius:6px;
+          padding:8px 10px; font:inherit; } textarea { resize:vertical; min-height:70px; }
+  .row { display:flex; gap:8px; align-items:end; } .row > * { flex:1; } .row > .fit { flex:0 0 auto; }
+  button { background:var(--field); color:var(--text); border:0; border-radius:6px; padding:8px 14px; font:inherit;
+          cursor:pointer; } button:hover { filter:brightness(1.2); } button:disabled { opacity:.45; cursor:default; }
+  button.primary { background:var(--brand); color:#141211; font-weight:600; }
+  .item { display:flex; gap:6px; margin-bottom:6px; } .item input, .item select { flex:1; } .item button { flex:0 0 auto; }
+  .issues div { font-size:12px; padding:4px 0; } .err { color:var(--bad); } .warn { color:var(--warn); } .ok { color:var(--ok); }
+  #events div { font:12px/1.5 ui-monospace, monospace; border-bottom:1px solid var(--s2); padding:3px 0; }
+  pre { background:var(--field); border-radius:6px; padding:10px; margin:0; white-space:pre-wrap; word-break:break-word;
+        font:12px/1.5 ui-monospace, monospace; max-height:420px; overflow:auto; }
+  #answer { white-space:pre-wrap; } img { max-width:100%; border-radius:6px; }
+  .status { font-weight:600; } .hint { font-size:12px; color:var(--muted); margin-top:6px; }
+</style>
+</head>
+<body>
+<header><h1>Navegação Auxiliada · Console Local</h1><small id="info"></small></header>
+<main>
+<div>
+  <section>
+    <h2>Tarefa</h2>
+    <div class="row"><select id="picker"></select>
+      <button class="fit" onclick="newTask()">Nova</button><button class="fit" onclick="saveTask()">Salvar</button>
+      <button class="fit" onclick="deleteTask()">Excluir</button></div>
+    <div class="row"><div><label>Nome</label><input id="name"></div>
+      <div><label>Fornecedor IA</label><select id="provider"><option value="gemini">Gemini</option>
+        <option value="openai">OpenAI</option><option value="anthropic">Claude</option></select></div>
+      <div><label>Modelo</label><input id="model" placeholder="Padrão do fornecedor"></div></div>
+    <label>Objetivo</label><textarea id="goal" rows="4"></textarea>
+    <div class="row"><div><label>Endereço Inicial</label><input id="start_url" placeholder="https://"></div>
+      <div class="fit"><label>Modo</label><select id="mode"><option value="act">Agir</option><option value="ask">Só Ler</option></select></div>
+      <div class="fit"><label>Ações Sensíveis</label><select id="sensitive_actions"><option value="block">Bloquear</option>
+        <option value="allow">Permitir</option></select></div></div>
+    <label>Domínios Permitidos (um por linha; vazio = só o do endereço inicial; * = qualquer site)</label>
+    <textarea id="allowed_domains" rows="2"></textarea>
+    <label>Variáveis</label><div id="variables"></div><button onclick="addVariable()">Nova Variável</button>
+    <div class="row"><div><label>Saída</label><select id="output" onchange="toggleFields()"><option value="text">Texto</option>
+        <option value="fields">Campos</option></select></div>
+      <div><label>Capturas</label><select id="screenshots"><option value="final">Só Final</option>
+        <option value="each">Cada Passo</option><option value="none">Nenhuma</option></select></div></div>
+    <div id="fieldsBox"><label>Campos</label><div id="output_fields"></div><button onclick="addField()">Novo Campo</button></div>
+    <label>Instruções Extras</label><textarea id="instructions" rows="2"></textarea>
+    <div class="issues" id="issues"></div>
+  </section>
+  <section>
+    <h2>Minhas Chaves</h2>
+    <div class="row"><div><label>Chave Gemini</label><input type="password" id="GOOGLE_API_KEY" autocomplete="off"></div>
+      <div><label>Chave OpenAI</label><input type="password" id="OPENAI_API_KEY" autocomplete="off"></div>
+      <div><label>Chave Claude</label><input type="password" id="ANTHROPIC_API_KEY" autocomplete="off"></div></div>
+    <div class="hint">Ficam só na memória desta página e vão ao plugin a cada execução, como o nexStudio faz.</div>
+  </section>
+  <section>
+    <h2>Executar</h2>
+    <div id="values"></div>
+    <div class="row"><div><label>Endereço Inicial (só desta execução)</label><input id="run_start" placeholder="Vazio usa o da tarefa"></div>
+      <div class="fit"><label>Modo</label><select id="run_mode"><option value="run">Executar</option><option value="preview">Prévia</option></select></div></div>
+    <div class="row" style="margin-top:12px"><button class="primary fit" id="runBtn" onclick="runTask()">Executar</button>
+      <button class="fit" id="cancelBtn" onclick="cancelRun()" disabled>Cancelar</button></div>
+  </section>
+</div>
+<div>
+  <section><h2>Andamento <span class="status" id="status"></span></h2><div id="events"></div></section>
+  <section><h2>Resposta</h2><div id="answer">-</div><div class="hint" id="reason"></div></section>
+  <section><h2>Dados</h2><pre id="data">-</pre></section>
+  <section id="shotBox" hidden><h2>Tela Final</h2><img id="shot" alt="Captura da tela final"></section>
+  <section><h2>Resposta Completa</h2><pre id="full">-</pre></section>
+</div>
+</main>
+<script>
+let tasks = [], current = null, eid = null, timer = null;
+const $ = (id) => document.getElementById(id);
+const api = async (path, opts = {}) => {
+  const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.message || res.statusText);
+  return body;
+};
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function addVariable(v = { name: "", label: "", required: true }) {
+  const div = document.createElement("div"); div.className = "item";
+  div.innerHTML = `<input placeholder="nome" value="${esc(v.name)}" data-k="name"><input placeholder="Rótulo" value="${esc(v.label)}" data-k="label">
+    <select data-k="required"><option value="1">Obrigatória</option><option value="0" ${v.required === false ? "selected" : ""}>Opcional</option></select>
+    <button onclick="this.parentElement.remove(); renderValues()">×</button>`;
+  div.querySelectorAll("input").forEach((i) => i.addEventListener("input", renderValues));
+  $("variables").appendChild(div); renderValues();
+}
+function addField(f = { name: "", type: "string", description: "" }) {
+  const div = document.createElement("div"); div.className = "item";
+  div.innerHTML = `<input placeholder="nome" value="${esc(f.name)}" data-k="name">
+    <select data-k="type">${["string:Texto", "number:Número", "boolean:Sim/Não", "list:Lista"].map((o) => { const [v, l] = o.split(":");
+      return `<option value="${v}" ${f.type === v ? "selected" : ""}>${l}</option>`; }).join("")}</select>
+    <input placeholder="Descrição" value="${esc(f.description)}" data-k="description"><button onclick="this.parentElement.remove()">×</button>`;
+  $("output_fields").appendChild(div);
+}
+const rows = (id) => [...$(id).children].map((r) => Object.fromEntries([...r.querySelectorAll("[data-k]")].map((e) => [e.dataset.k, e.value.trim()])));
+function toggleFields() { $("fieldsBox").hidden = $("output").value !== "fields"; }
+
+function artifact() {
+  const a = {}; ["name", "goal", "start_url", "mode", "sensitive_actions", "output", "provider", "model", "screenshots", "instructions"]
+    .forEach((k) => (a[k] = $(k).value.trim()));
+  a.allowed_domains = $("allowed_domains").value.split("\n").map((s) => s.trim()).filter(Boolean);
+  a.variables = rows("variables").filter((v) => v.name).map((v) => ({ name: v.name, label: v.label, required: v.required === "1" }));
+  a.output_fields = rows("output_fields").filter((f) => f.name);
+  return a;
+}
+function fill(a) {
+  ["name", "goal", "start_url", "mode", "sensitive_actions", "output", "provider", "model", "screenshots", "instructions"]
+    .forEach((k) => ($(k).value = a[k] ?? $(k).querySelector?.("option")?.value ?? ""));
+  $("allowed_domains").value = (a.allowed_domains || []).join("\n");
+  $("variables").innerHTML = ""; (a.variables || []).forEach(addVariable);
+  $("output_fields").innerHTML = ""; (a.output_fields || []).forEach(addField);
+  toggleFields(); renderValues(); $("issues").innerHTML = "";
+}
+function renderValues() {
+  const old = Object.fromEntries([...$("values").querySelectorAll("input")].map((i) => [i.dataset.name, i.value]));
+  $("values").innerHTML = rows("variables").filter((v) => v.name).map((v) =>
+    `<label>${esc(v.label || v.name)} <small>{{${esc(v.name)}}}</small></label><input data-name="${esc(v.name)}" value="${esc(old[v.name] || "")}">`).join("");
+}
+
+async function loadTasks(select) {
+  tasks = await api("/api/tasks");
+  $("picker").innerHTML = tasks.map((t) => `<option value="${t.id}">${esc(t.artifact.name || t.id)}</option>`).join("");
+  current = select || tasks[0]?.id || null;
+  if (current) { $("picker").value = current; fill(tasks.find((t) => t.id === current).artifact); } else newTask();
+}
+$("picker").onchange = () => { current = $("picker").value; fill(tasks.find((t) => t.id === current).artifact); };
+function newTask() { current = null; $("picker").value = ""; fill({ name: "Nova Tarefa", mode: "act", provider: "gemini", output: "text", screenshots: "final", sensitive_actions: "block" }); }
+async function validate() {
+  const r = await api("/api/validate", { method: "POST", body: JSON.stringify({ artifact: artifact() }) });
+  const list = [...(r.errors || []).map((e) => ["err", e]), ...(r.warnings || []).map((e) => ["warn", e])];
+  $("issues").innerHTML = r.valid && !list.length ? `<div class="ok">Tarefa válida.</div>` :
+    list.map(([c, e]) => `<div class="${c}">${esc(e.path || "tarefa")}: ${esc(e.message)}. ${esc(e.fix)}</div>`).join("") || `<div class="err">${esc(r.message || "")}</div>`;
+  return r.valid;
+}
+async function saveTask() { await validate(); const r = await api("/api/tasks", { method: "POST", body: JSON.stringify({ id: current, artifact: artifact() }) }); await loadTasks(r.id); await validate(); }
+async function deleteTask() { if (current && confirm("Excluir esta tarefa do console?")) { await api(`/api/tasks/${current}`, { method: "DELETE" }); await loadTasks(); } }
+
+async function runTask() {
+  if (!(await validate())) return;
+  const secrets = Object.fromEntries(["GOOGLE_API_KEY", "OPENAI_API_KEY", "ANTHROPIC_API_KEY"].map((k) => [k, $(k).value]));
+  const input = { mode: $("run_mode").value, start_url: $("run_start").value.trim(),
+    variables: [...$("values").querySelectorAll("input")].map((i) => ({ name: i.dataset.name, value: i.value })) };
+  ["events", "answer", "reason"].forEach((id) => ($(id).textContent = "")); $("data").textContent = "-"; $("full").textContent = "-"; $("shotBox").hidden = true;
+  try {
+    eid = (await api("/api/run", { method: "POST", body: JSON.stringify({ artifact: artifact(), input, secrets }) })).execution_id;
+  } catch (e) { $("status").textContent = "· recusada"; $("answer").textContent = e.message; return; }
+  $("runBtn").disabled = true; $("cancelBtn").disabled = false; poll();
+}
+async function cancelRun() { if (eid) await api(`/api/run/${eid}/cancel`, { method: "POST" }); }
+async function poll() {
+  clearTimeout(timer);
+  const s = await api(`/api/run/${eid}`);
+  $("status").textContent = "· " + ({ queued: "na fila", running: "em andamento", succeeded: "concluída", failed: "falhou", cancelled: "cancelada" }[s.status] || s.status);
+  $("events").innerHTML = s.events.map((e) => `<div class="${e.level === "warning" ? "warn" : ""}">${esc(e.type === "step_finished" ? "  ✓ " : "")}${esc(e.message)}</div>`).join("");
+  if (["succeeded", "failed", "cancelled"].includes(s.status)) {
+    $("runBtn").disabled = false; $("cancelBtn").disabled = true;
+    const r = s.result || {};
+    $("answer").textContent = s.error ? `${s.error.what}\n${s.error.why}\n${s.error.fix}` : (r.answer || "-");
+    $("reason").textContent = r.reason ? `Motivo: ${r.reason}` : "";
+    $("data").textContent = JSON.stringify(r.data || {}, null, 2);
+    $("full").textContent = JSON.stringify(s.result || { error: s.error }, null, 2);
+    const shot = s.files.find((f) => f.filename === "captura_final");
+    if (shot) { $("shot").src = `/api/run/${eid}/files/${shot.id}`; $("shotBox").hidden = false; }
+    return;
+  }
+  timer = setTimeout(poll, 1000);
+}
+api("/api/info").then((i) => ($("info").textContent = `versão ${i.version} · navegador ${i.browser ? "ligado" : "desligado (só Prévia)"}`));
+loadTasks();
+</script>
+</body>
+</html>
