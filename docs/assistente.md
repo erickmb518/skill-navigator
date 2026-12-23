@@ -6,10 +6,11 @@ do agente no navegador; o plugin só guarda a chamada ao modelo de IA, pela ferr
 
 ## Por que a IA fica no plugin
 
-A pessoa entra na extensão com a conta nexNation (nexID). A cada passo a extensão chama
-`POST /api/skills/assisted-browsing/tools/browse_assist_turn` no nexStudio com o token do nexID. O nexStudio confere a
-permissão, junta a chave de IA da pessoa (**Minha Chave** da habilidade) e chama o plugin. A chave nunca chega ao
-navegador.
+A pessoa entra na extensão pelo nexStudio (página de entrada com **Permitir**; o nexID não fala com a extensão) e
+recebe uma credencial do nexStudio que só vale para o assistente (contrato em `docs/CONTRATO_ENTRADA.md` da extensão).
+A cada passo a extensão chama `POST /api/skills/assisted-browsing/tools/browse_assist_turn` com essa credencial. O
+nexStudio confere a permissão, junta a chave de IA da pessoa (**Minha Chave** da habilidade) e chama o plugin. A chave
+nunca chega ao navegador.
 
 ## O que a extensão manda e recebe
 
