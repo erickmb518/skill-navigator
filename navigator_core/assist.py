@@ -18,16 +18,29 @@ from navigator_core.errors import NavError
 from navigator_core.providers import catalog
 from navigator_core.providers.base import Message, ToolCall, ToolResult, ToolSpec
 
-READ = ("read_page", "find_text", "scroll", "navigate", "go_back")
+READ = ("read_page", "find_text", "scroll", "navigate", "go_back", "point_at")
 ACT = READ + ("click", "type_text", "select_option", "press_key", "wait")
 MAX_MESSAGES = 400
 MAX_TEXT = 60_000
+MAX_POINTED = 8
+POINTED_OPEN = "<elementos_apontados>"
+POINTED_CLOSE = "</elementos_apontados>"
+
+_LABEL = {"type": "string", "description": "Rótulo curto do elemento para a pessoa (até 40 caracteres)."}
+_REF = {"type": "integer", "description": "Número do elemento entre colchetes na última leitura da página."}
 
 REPLY = ToolSpec("reply", "Responde à pessoa e encerra a sua vez. Use quando tiver a resposta, quando terminar o que "
                  "ela pediu, quando precisar perguntar algo a ela ou quando não houver como continuar.",
                  _obj({"answer": {"type": "string",
-                                  "description": "Texto para a pessoa, em português, em Markdown simples."}},
+                                  "description": "Texto para a pessoa, em português, em Markdown simples."},
+                       "refs": {"type": "array", "description": "Elementos da página citados na resposta (até 8). "
+                                "A pessoa vê um selo para cada um: passar o mouse destaca o elemento na página.",
+                                "items": _obj({"ref": _REF, "label": _LABEL}, ["ref", "label"])}},
                       ["answer"]))
+
+POINT_AT = ToolSpec("point_at", "Mostra um elemento à pessoa: a página rola até ele e ele fica destacado com um rótulo, "
+                    "sem clicar. Use para indicar onde algo está ou onde ela deve clicar.",
+                    _obj({"ref": _REF, "label": _LABEL}, ["ref", "label"]))
 
 
 NAVIGATE = ToolSpec("navigate", "Abre um endereço na aba da pessoa (só http ou https).",
@@ -37,7 +50,8 @@ NAVIGATE = ToolSpec("navigate", "Abre um endereço na aba da pessoa (só http ou
 def assist_tools(mode: str) -> List[ToolSpec]:
     """The tools of the mode (``ask`` only reads; ``act`` also acts), ``reply`` last."""
     names = ACT if mode == "act" else READ
-    return [NAVIGATE if name == "navigate" else _SPECS[name] for name in names] + [REPLY]
+    own = {"navigate": NAVIGATE, "point_at": POINT_AT}
+    return [own.get(name) or _SPECS[name] for name in names] + [REPLY]
 
 
 def assist_prompt(mode: str, page_url: str) -> str:
@@ -66,6 +80,9 @@ def assist_prompt(mode: str, page_url: str) -> str:
         "Ações sensíveis (comprar, pagar, enviar formulário, excluir, confirmar, escrever senha ou cartão) só "
         "acontecem depois que a pessoa aprova no painel. Se o resultado disser que ela recusou, não tente de novo "
         "nem contorne: pergunte o que ela quer fazer.",
+        f"Quando a pessoa aponta elementos da página, eles chegam em {POINTED_OPEN}, com o número de cada um na leitura "
+        "atual: é sobre eles que ela está falando. Use 'point_at' para mostrar um elemento a ela e cite em 'refs' do "
+        "'reply' os elementos de que a resposta fala.",
         "Faça só o que a pessoa pediu, pelo caminho mais curto. Uma ferramenta por vez. Não repita uma ação que não "
         "mudou nada. Termine sempre a sua vez com 'reply'.",
         f"A aba estava em {page_url or 'endereço desconhecido'} quando a pessoa escreveu.",
@@ -85,6 +102,26 @@ def page_text(page: Dict[str, Any]) -> str:
     return f"Página atual: {title} — {url}{more}\n{PAGE_OPEN}\n{body}\n{PAGE_CLOSE}"
 
 
+def pointed_text(refs: Any) -> str:
+    """The elements the person pointed at (aim mode), framed as page data; empty when there are none."""
+    if not isinstance(refs, list) or not refs:
+        return ""
+    lines = []
+    for item in refs[:MAX_POINTED]:
+        if not isinstance(item, dict):
+            continue
+        ref = item.get("ref")
+        where = f"[{int(ref)}] " if isinstance(ref, int) and ref > 0 else "(fora da leitura atual) "
+        role = _text(item.get("role"), 40)
+        label = _text(item.get("label"), 120)
+        text = _text(item.get("text"), 300)
+        clean = " ".join(f"{where}{role} \"{label}\" {text}".split())
+        lines.append("- " + clean.replace(POINTED_CLOSE, "").replace(POINTED_OPEN, ""))
+    if not lines:
+        return ""
+    return f"A pessoa apontou estes elementos da página:\n{POINTED_OPEN}\n" + "\n".join(lines) + f"\n{POINTED_CLOSE}"
+
+
 def to_messages(items: List[Dict[str, Any]]) -> List[Message]:
     """
     The neutral conversation sent by the extension, as the agent's messages.
@@ -101,6 +138,9 @@ def to_messages(items: List[Dict[str, Any]]) -> List[Message]:
         role = item.get("role") if isinstance(item, dict) else None
         if role == "user":
             text = _text(item.get("text"))
+            pointed = pointed_text(item.get("refs"))
+            if pointed:
+                text = f"{text}\n\n{pointed}"
             if isinstance(item.get("page"), dict):
                 text = f"{text}\n\n{page_text(item['page'])}"
             out.append(Message("user", text=text))

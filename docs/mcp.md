@@ -55,7 +55,7 @@ nunca chega ao navegador.
 
 | Argumento | Tipo | O que é |
 |---|---|---|
-| `messages` | lista | Conversa neutra: `{role: "user", text, page?}`, `{role: "assistant", text, tool_calls, raw}` e `{role: "tool", results: [{id, name, content}` ou `{id, name, page}]}`. `page` é `{url, title, text, part, parts}`. |
+| `messages` | lista | Conversa neutra: `{role: "user", text, page?, refs?}` (`refs`: até 8 elementos apontados pela pessoa, `{ref, role, label, text}`, com `ref` nulo quando o elemento não está na leitura), `{role: "assistant", text, tool_calls, raw}` e `{role: "tool", results: [{id, name, content}` ou `{id, name, page}]}`. `page` é `{url, title, text, part, parts}`. |
 | `provider` | texto | `gemini` (padrão), `openai` ou `anthropic`. |
 | `model` | texto | Modelo (vazio usa o padrão do fornecedor). |
 | `mode` | texto | `ask` (só lê) ou `act` (também clica, escreve, escolhe e aperta teclas). |
@@ -64,7 +64,9 @@ nunca chega ao navegador.
 O texto das páginas é emoldurado como conteúdo de terceiros pelo próprio plugin, e só as duas leituras mais recentes
 vão inteiras ao modelo. Resposta: `{"ok": true, "text", "tool_calls": [{id, name, args}], "raw", "usage": {provider,
 model, prompt_tokens, completion_tokens}}` (`raw` volta na próxima chamada, na mensagem `assistant`) ou
-`{"ok": false, "error": {code, what, why, fix}}`. A vez termina quando o modelo chama `reply`.
+`{"ok": false, "error": {code, what, why, fix}}`. A vez termina quando o modelo chama `reply` (`answer` e,
+opcional, `refs: [{ref, label}]` com os elementos citados). O modelo também tem `point_at {ref, label}`, que a extensão
+executa rolando até o elemento e destacando-o com o rótulo, nos dois modos.
 
 ## Execução (`browse_execute`)
 

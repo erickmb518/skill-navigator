@@ -20,6 +20,14 @@ navegador.
 - Resposta: a próxima ação do modelo (`tool_calls`), o `raw` que volta na próxima chamada e o uso de tokens (`usage`).
   A vez termina quando o modelo chama `reply`.
 
+## Ver e apontar (como o Coach)
+
+- **Apontar Elemento** (modo mira): a pessoa clica em elementos da página (o site não recebe o clique) e eles vão na
+  mensagem em `refs`, com o número de cada um na leitura atual. O plugin os entrega ao modelo dentro de
+  `<elementos_apontados>`, como dado.
+- **`point_at {ref, label}`**: o modelo mostra um elemento; a extensão rola até ele e o destaca com o rótulo.
+- **`reply.refs`**: os elementos citados na resposta viram selos; passar o mouse destaca o elemento na página.
+
 ## Regras que ficam na extensão
 
 - Sem limite de passos: a vez termina com `reply`, com **Parar** ou depois de dez ações seguidas sem sucesso.

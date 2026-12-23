@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.3.0 (2026-12-23)
+
+- `browse_assist_turn`: as ferramentas de visualização do Coach para a extensão nex-navigator 0.2.0. O modelo ganha
+  `point_at` (mostra um elemento à pessoa, também no modo `ask`) e `reply` aceita `refs` (elementos citados na
+  resposta). A mensagem da pessoa aceita `refs` com os elementos que ela apontou, emoldurados como dado em
+  `<elementos_apontados>`.
+
 ## 0.2.0 (2026-12-23)
 
 - Ferramenta `browse_assist_turn` (leitura) para a extensão de navegador nex-navigator: um passo do assistente na aba
