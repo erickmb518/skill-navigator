@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.3.1 (2026-12-23)
+
+- `playwright` fixado na 1.65, a mesma versão do servidor de navegador da plataforma
+  (`playwright-server` 1.65.1): o cliente e o servidor do Playwright precisam ser da mesma versão.
+
 ## 0.3.0 (2026-12-23)
 
 - `browse_assist_turn`: as ferramentas de visualização do Coach para a extensão nex-navigator 0.2.0. O modelo ganha

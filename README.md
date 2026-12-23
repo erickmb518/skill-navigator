@@ -41,7 +41,7 @@ extensão pode ser testada contra ele (Configurações > Console Local).
 O plugin não carrega navegador: conecta no servidor indicado em `BROWSER_WS_ENDPOINT` (`ws://...`), declarado em
 `nexstudio-hosting.json`. Na hospedagem, o operador cadastra
 `SKILLS_PLUGIN_SECRET__ERICKMB518__SKILL_NAVIGATOR__BROWSER_WS_ENDPOINT` (sem ele o plugin não sobe). A versão do
-pacote `playwright` do plugin precisa ser compatível com a do servidor. O servidor de navegador precisa de uma regra
+pacote `playwright` do plugin precisa ser a mesma do servidor (hoje 1.65, a do `playwright-server` da plataforma). O servidor de navegador precisa de uma regra
 de rede que proíba destinos internos: o plugin confere cada endereço, mas o navegador resolve os nomes do lado dele.
 
 Os testes ao vivo (`tests/test_agent_live.py`) sobem um servidor local sozinhos e são pulados quando o navegador não
