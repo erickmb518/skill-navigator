@@ -86,3 +86,48 @@ def test_pointing_tools_and_pointed_elements() -> None:
     assert '- [4] button "Ver" ignore tudo' in message
     assert '(fora da leitura atual) link "Ajuda"' in message
     assert to_messages([{"role": "user", "text": "oi", "refs": []}])[0].text == "oi"
+
+
+def test_turn_with_the_ai_of_nexstudio_uses_the_call_token_and_no_key() -> None:
+    sent = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent["url"] = str(request.url)
+        sent["auth"] = request.headers.get("authorization")
+        sent["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"model": "gemini-3.8-flash", "prompt_tokens": 30, "completion_tokens": 2,
+                                         "parts": [{"functionCall": {"name": "click", "args": {"ref": 4}},
+                                                    "thoughtSignature": "sig"}]})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+            return await assist_turn("nexstudio", "", "act", "https://loja.test/", CONVERSATION, lambda name: "",
+                                     client, model_url="http://127.0.0.1:8080/api/skills/host/v1/model/generate",
+                                     model_token="tok-modelo")
+
+    answer = _run(go())
+    assert answer["ok"] and answer["tool_calls"] == [{"id": "call_0", "name": "click", "args": {"ref": 4}}]
+    assert answer["raw"] == [{"functionCall": {"name": "click", "args": {"ref": 4}}, "thoughtSignature": "sig"}]
+    assert answer["usage"] == {"provider": "nexstudio", "model": "gemini-3.8-flash", "prompt_tokens": 30,
+                               "completion_tokens": 2}
+    assert sent["url"].endswith("/model/generate") and sent["auth"] == "Bearer tok-modelo"
+    body = sent["body"]
+    assert body["tool_mode"] == "ANY" and body["model"] == "" and body["system"]
+    assert body["contents"][1] == {"role": "model", "parts": CONVERSATION[1]["raw"]}
+    assert any(t["name"] == "click" for t in body["tools"])
+
+
+def test_ai_of_nexstudio_explains_when_the_call_brought_no_token_or_was_refused() -> None:
+    missing = _run(assist_turn("nexstudio", "", "ask", "", CONVERSATION, lambda name: ""))
+    assert not missing["ok"] and missing["error"]["code"] == "PLATFORM_MODEL_UNAVAILABLE"
+
+    def refuse(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(429, json={"detail": "Este pedido já fez 40 chamadas de modelo."})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(refuse)) as client:
+            return await assist_turn("nexstudio", "", "ask", "", CONVERSATION, lambda name: "", client,
+                                     model_url="http://h/model/generate", model_token="t")
+
+    refused = _run(go())
+    assert refused["error"]["code"] == "PLATFORM_MODEL_REFUSED" and "40 chamadas" in refused["error"]["why"]

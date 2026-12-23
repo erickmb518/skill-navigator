@@ -83,6 +83,22 @@ A execução chegou sem o valor de uma variável obrigatória.
 Como corrigir: preencha as variáveis na entrada da execução (tela **Testar** ou pedido ao Coach), ou marque a
 variável como não obrigatória.
 
+## PLATFORM_MODEL_UNAVAILABLE
+
+O assistente da extensão está na **IA do nexStudio**, mas o nexStudio não mandou o endereço e o token do modelo nesta
+chamada. Acontece com um nexStudio anterior ao contrato 1.5 ou com a habilidade instalada antes da versão 0.4.0.
+
+Como corrigir: peça a quem administra o nexStudio para atualizar a Navegação Auxiliada (Habilidades, Atualizar), ou
+escolha outro fornecedor nas configurações da extensão e cadastre a sua chave em **Minha Chave**.
+
+## PLATFORM_MODEL_REFUSED
+
+O nexStudio recusou o pedido de modelo: token vencido (401), habilidade inativa ou sem `platform_model` (403), mais de
+40 chamadas de modelo na mesma mensagem (429) ou conversa fora do formato (422).
+
+Como corrigir: entre de novo pela extensão; se for o limite de chamadas, mande uma nova mensagem. Se for 403, peça a
+quem administra o nexStudio para ativar ou atualizar a habilidade.
+
 ## MODEL_KEY_MISSING
 
 A tarefa usa um fornecedor de IA (Gemini, OpenAI ou Claude) para o qual você não cadastrou a sua chave.

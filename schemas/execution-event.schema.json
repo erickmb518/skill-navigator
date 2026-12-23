@@ -1,5 +1,5 @@
 {
-  "$id": "https://nexstudio/skills/contract/1.3/execution-event.schema.json",
+  "$id": "https://nexstudio/skills/contract/1.5/execution-event.schema.json",
   "additionalProperties": false,
   "description": "One entry of the execution history, as sent by the plugin.",
   "properties": {

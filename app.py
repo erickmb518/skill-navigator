@@ -123,13 +123,16 @@ async def browse_assist_turn(
     messages: Annotated[List[Dict[str, Any]], Field(
         description="Conversa do assistente em formato neutro: {role: user, text, page?}, {role: assistant, text, "
                     "tool_calls, raw} e {role: tool, results: [{id, name, content | page}]}.")],
-    provider: Annotated[str, Field(description="gemini, openai ou anthropic.", max_length=20)] = "gemini",
+    provider: Annotated[str, Field(description="nexstudio (IA do nexStudio, sem chave), gemini, openai ou anthropic.",
+                                   max_length=20)] = "nexstudio",
     model: Annotated[str, Field(description="Modelo (vazio usa o padrão do fornecedor).", max_length=100)] = "",
     mode: Annotated[str, Field(description="ask (só lê) ou act (também age).", max_length=10)] = "ask",
     page_url: Annotated[str, Field(description="Endereço da aba quando a pessoa escreveu.", max_length=2000)] = "",
 ) -> Dict[str, Any]:
-    """Próximo passo do assistente da extensão nex-navigator: chama a IA com a chave da pessoa e devolve a ação."""
-    return await assist_turn(provider, model, mode, page_url, messages, current_call().secret)
+    """Próximo passo do assistente da extensão nex-navigator: chama a IA (do nexStudio ou com a chave da pessoa)."""
+    call = current_call()
+    return await assist_turn(provider, model, mode, page_url, messages, call.secret, model_url=call.model_url,
+                             model_token=call.model_token)
 
 
 if __name__ == "__main__":  # pragma: no cover - local run

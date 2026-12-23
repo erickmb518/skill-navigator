@@ -169,22 +169,27 @@ def _bad(why: str) -> NavError:
 
 
 async def assist_turn(provider: str, model: str, mode: str, page_url: str, messages: List[Dict[str, Any]],
-                      secret: Callable[[str], str], client: Optional[httpx.AsyncClient] = None) -> Dict[str, Any]:
+                      secret: Callable[[str], str], client: Optional[httpx.AsyncClient] = None,
+                      model_url: str = "", model_token: str = "") -> Dict[str, Any]:
     """
     Ask the model for its next move in the conversation.
 
     @pattern Gateway
     @governedBy docs/assistente.md
-    @preExecution ``secret`` reads the person's keys (sent by nexStudio in ``X-User-Secrets``).
+    @preExecution ``secret`` reads the person's keys (sent by nexStudio in ``X-User-Secrets``); provider ``nexstudio``
+                  uses instead ``model_url`` and ``model_token`` of this call (contract 1.5).
     @postExecution ``{ok, text, tool_calls, raw, usage}``, or ``{ok: false, error}`` with what/why/fix.
     """
     try:
-        if provider not in catalog.PROVIDERS:
+        if provider != catalog.PLATFORM and provider not in catalog.PROVIDERS:
             raise NavError("UNKNOWN_PROVIDER", f"Fornecedor de IA desconhecido: '{provider}'.",
-                           "A extensão só conhece Gemini, OpenAI e Claude.",
+                           "A extensão só conhece a IA do nexStudio, Gemini, OpenAI e Claude.",
                            "Escolha o fornecedor nas configurações da extensão.")
         history = trimmed(to_messages(messages))
-        adapter = catalog.build(provider, model, secret, client)
+        if provider == catalog.PLATFORM:
+            adapter = catalog.build_platform(model, model_url, model_token, client)
+        else:
+            adapter = catalog.build(provider, model, secret, client)
         reply = await adapter.complete(assist_prompt(mode, page_url), history, assist_tools(mode))
     except NavError as exc:
         return {"ok": False, "error": exc.as_dict()}

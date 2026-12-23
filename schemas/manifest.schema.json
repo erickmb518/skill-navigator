@@ -703,6 +703,59 @@
       "title": "Screens",
       "type": "object"
     },
+    "UserSecret": {
+      "additionalProperties": false,
+      "description": "A key each person registers for herself before using the skill (contract 1.4), e.g. her own AI provider key.\n\nnexStudio asks for it the first time the person needs it, keeps it encrypted per person and sends it only on that\nperson's calls (header ``X-User-Secrets``). The plugin reads it from the call context and never stores it.",
+      "properties": {
+        "description": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Description",
+          "type": "object"
+        },
+        "help_url": {
+          "anyOf": [
+            {
+              "pattern": "^https://[^\\s]{3,300}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where the person creates the key (https).",
+          "title": "Help Url"
+        },
+        "label": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Label",
+          "type": "object"
+        },
+        "name": {
+          "description": "Name the plugin reads, e.g. GOOGLE_API_KEY.",
+          "pattern": "^[A-Z][A-Z0-9_]{1,63}$",
+          "title": "Name",
+          "type": "string"
+        },
+        "required": {
+          "default": true,
+          "description": "Without it nexStudio asks before running or opening a panel.",
+          "title": "Required",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "label",
+        "description"
+      ],
+      "title": "UserSecret",
+      "type": "object"
+    },
     "VisibleIf": {
       "additionalProperties": false,
       "description": "Show the column only when ``source`` passes one comparison: ``equals`` (the default), ``in`` (one of a list) or\n``not_empty``.",
@@ -787,7 +840,7 @@
       "type": "object"
     }
   },
-  "$id": "https://nexstudio/skills/contract/1.3/manifest.schema.json",
+  "$id": "https://nexstudio/skills/contract/1.5/manifest.schema.json",
   "additionalProperties": false,
   "description": "The whole manifest.",
   "properties": {
@@ -852,8 +905,23 @@
       "title": "Name",
       "type": "object"
     },
+    "platform_model": {
+      "default": false,
+      "description": "Contract 1.5. The plugin asks nexStudio to run AI models with the platform's own credentials (headers X-Model-Url and X-Model-Token on calls made for a person); the cost goes to the company, under the skill.",
+      "title": "Platform Model",
+      "type": "boolean"
+    },
     "publisher": {
       "$ref": "#/$defs/Publisher"
+    },
+    "user_secrets": {
+      "description": "Contract 1.4. Keys each person registers for herself.",
+      "items": {
+        "$ref": "#/$defs/UserSecret"
+      },
+      "maxItems": 5,
+      "title": "User Secrets",
+      "type": "array"
     },
     "version": {
       "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$",

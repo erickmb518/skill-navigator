@@ -1,7 +1,7 @@
 {
-  "contract_version": "1.4",
+  "contract_version": "1.5",
   "id": "assisted-browsing",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "name": {
     "pt-BR": "Navegação Auxiliada",
     "en": "Assisted Browsing"
@@ -1078,6 +1078,7 @@
       }
     }
   ],
+  "platform_model": true,
   "user_secrets": [
     {
       "name": "GOOGLE_API_KEY",

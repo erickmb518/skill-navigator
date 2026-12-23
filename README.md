@@ -50,7 +50,9 @@ navegador: aponte `BROWSER_EXTRA_LIBS` para uma pasta com elas (e um `fonts.conf
 
 ### Chaves de IA
 
-Cada pessoa cadastra a própria chave no nexStudio (Minha Chave): `GOOGLE_API_KEY` (Gemini), `OPENAI_API_KEY` ou
+O assistente da extensão usa por padrão a **IA do nexStudio** (`platform_model`, contrato 1.5): o plugin pede o modelo
+ao próprio nexStudio, sem chave por pessoa, e o custo fica na empresa. Para Gemini, OpenAI ou Claude com a chave
+própria, cada pessoa cadastra a chave no nexStudio (Minha Chave): `GOOGLE_API_KEY` (Gemini), `OPENAI_API_KEY` ou
 `ANTHROPIC_API_KEY` (Claude), conforme o fornecedor da tarefa. No desenvolvimento local, as mesmas variáveis de
 ambiente servem (`.env.example`).
 

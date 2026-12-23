@@ -9,8 +9,10 @@ do agente no navegador; o plugin só guarda a chamada ao modelo de IA, pela ferr
 A pessoa entra na extensão pelo nexStudio (página de entrada com **Permitir**; o nexID não fala com a extensão) e
 recebe uma credencial do nexStudio que só vale para o assistente (contrato em `docs/CONTRATO_ENTRADA.md` da extensão).
 A cada passo a extensão chama `POST /api/skills/assisted-browsing/tools/browse_assist_turn` com essa credencial. O
-nexStudio confere a permissão, junta a chave de IA da pessoa (**Minha Chave** da habilidade) e chama o plugin. A chave
-nunca chega ao navegador.
+nexStudio confere a permissão e chama o plugin. Com o fornecedor padrão, **IA do nexStudio** (`provider: "nexstudio"`,
+contrato 1.5, `platform_model`), o plugin pede o modelo ao próprio nexStudio com o token curto da chamada
+(`X-Model-Token`): ninguém cadastra chave e o custo fica na empresa. Com Gemini, OpenAI ou Claude, o nexStudio junta a
+chave da pessoa (**Minha Chave** da habilidade). Nenhuma chave chega ao navegador nem ao plugin no caso do nexStudio.
 
 ## O que a extensão manda e recebe
 

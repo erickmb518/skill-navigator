@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.4.0 (2026-12-23)
+
+- **IA do nexStudio** (contrato 1.5, `platform_model: true`): `browse_assist_turn` aceita `provider: "nexstudio"`, agora
+  o padrão. O plugin pede o modelo ao próprio nexStudio (`X-Model-Url` com o `X-Model-Token` da chamada), que roda com as
+  credenciais da plataforma; ninguém cadastra chave e o custo fica na empresa. Gemini, OpenAI e Claude com a chave da
+  pessoa continuam valendo.
+- Erros novos: `PLATFORM_MODEL_UNAVAILABLE` e `PLATFORM_MODEL_REFUSED`.
+- Cópia do SDK e do contrato atualizada para a 1.5.
+
 ## 0.3.1 (2026-12-23)
 
 - `playwright` fixado na 1.65, a mesma versão do servidor de navegador da plataforma

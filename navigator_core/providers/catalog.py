@@ -16,6 +16,7 @@ from navigator_core.errors import NavError
 from navigator_core.providers.anthropic import AnthropicProvider
 from navigator_core.providers.base import Provider
 from navigator_core.providers.gemini import GeminiProvider
+from navigator_core.providers.nexstudio import NexStudioProvider
 from navigator_core.providers.openai import OpenAIProvider
 
 
@@ -34,6 +35,27 @@ PROVIDERS: Dict[str, ProviderInfo] = {
     "openai": ProviderInfo(OpenAIProvider, "gpt-5-mini", "OPENAI_API_KEY", "OpenAI"),
     "anthropic": ProviderInfo(AnthropicProvider, "claude-sonnet-5-5", "ANTHROPIC_API_KEY", "Claude"),
 }
+
+
+PLATFORM = "nexstudio"
+
+
+def build_platform(model: str, url: str, token: str, client: Optional[httpx.AsyncClient] = None) -> Provider:
+    """
+    The adapter for the AI of nexStudio itself (contract 1.5): no key here, only this call's model address and token.
+
+    @pattern Factory
+    @governedBy docs/errors.md
+    @preExecution ``url`` and ``token`` from ``X-Model-Url`` and ``X-Model-Token`` of the current tool call.
+    @postExecution A ready adapter, or ``NavError`` ``PLATFORM_MODEL_UNAVAILABLE``.
+    """
+    if not url or not token:
+        raise NavError("PLATFORM_MODEL_UNAVAILABLE", "A IA do nexStudio não está disponível nesta chamada.",
+                       "O nexStudio não mandou o endereço e o token do modelo (versão do nexStudio sem o contrato 1.5, "
+                       "ou plugin instalado antes da versão com IA do nexStudio).",
+                       "Peça a quem administra o nexStudio para atualizar a Navegação Auxiliada, ou escolha outro "
+                       "fornecedor nas configurações da extensão e cadastre a sua chave em Minha Chave.")
+    return NexStudioProvider(token, (model or "").strip(), client, url=url)
 
 
 def model_for(provider: str, model: str) -> str:
