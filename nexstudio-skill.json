@@ -1,7 +1,7 @@
 {
-  "contract_version": "1.5",
+  "contract_version": "1.6",
   "id": "assisted-browsing",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "name": {
     "pt-BR": "Navegação Auxiliada",
     "en": "Assisted Browsing"
@@ -1118,6 +1118,25 @@
       },
       "help_url": "https://console.anthropic.com/settings/keys",
       "required": false
+    }
+  ],
+  "companions": [
+    {
+      "id": "extensao",
+      "kind": "browser_extension",
+      "name": {
+        "pt-BR": "Extensão Navegação Auxiliada"
+      },
+      "description": {
+        "pt-BR": "Assistente no painel lateral do navegador: conversa sobre a página aberta e age nela com a sua aprovação, usando a sua conta do nexStudio."
+      },
+      "version": "0.4.2",
+      "download_url": "https://github.com/erickmb518/nex-navigator/archive/refs/tags/0.4.2.zip",
+      "browsers": [
+        "chrome",
+        "edge"
+      ],
+      "help_url": "https://github.com/erickmb518/nex-navigator#readme"
     }
   ]
 }

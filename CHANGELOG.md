@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.5.0 (2026-12-24)
+
+- **Programa junto** (contrato 1.6, `companions`): o manifesto declara a extensão nex-navigator 0.4.2 (Chrome e Edge).
+  A tela da habilidade no nexStudio mostra o botão Baixar Extensão e os passos de instalação, no lugar da lista vazia.
+- Cópia do SDK e do contrato atualizada para a 1.6 (inclui o `PanelContext` com a IA da plataforma).
+
 ## 0.4.0 (2026-12-23)
 
 - **IA do nexStudio** (contrato 1.5, `platform_model: true`): `browse_assist_turn` aceita `provider: "nexstudio"`, agora

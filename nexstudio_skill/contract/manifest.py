@@ -219,6 +219,25 @@ class UserSecret(ContractModel):
     required: bool = Field(default=True, description="Without it nexStudio asks before running or opening a panel.")
 
 
+class Companion(ContractModel):
+    """
+    A program the person installs next to the skill (contract 1.6), e.g. a browser extension that uses it.
+
+    nexStudio shows it on the skill screen with a download link and its own install steps for the ``kind``; the plugin
+    gives only plain text and an https address, never instructions as HTML.
+    """
+
+    id: str = Field(pattern=r"^[a-z][a-z0-9-]{1,31}$")
+    kind: Literal["browser_extension"] = Field(description="What it is; decides the install steps nexStudio shows.")
+    name: LocalizedText
+    description: LocalizedText
+    version: str = Field(pattern=SEMVER_PATTERN)
+    download_url: str = Field(pattern=r"^https://[^\s]{3,300}$", description="Zip with the program (https).")
+    browsers: List[Literal["chrome", "edge"]] = Field(min_length=1, max_length=2)
+    help_url: Optional[str] = Field(default=None, pattern=r"^https://[^\s]{3,300}$",
+                                    description="Page with more about the program (https).")
+
+
 class Manifest(ContractModel):
     """The whole manifest."""
 
@@ -239,6 +258,9 @@ class Manifest(ContractModel):
     platform_model: bool = Field(default=False, description="Contract 1.5. The plugin asks nexStudio to run AI models "
                                  "with the platform's own credentials (headers X-Model-Url and X-Model-Token on calls "
                                  "made for a person); the cost goes to the company, under the skill.")
+    companions: List[Companion] = Field(default_factory=list, max_length=3,
+                                        description="Contract 1.6. Programs installed next to the skill, such as a "
+                                        "browser extension, shown with download and install steps.")
 
     @model_validator(mode="after")
     def _references(self) -> "Manifest":
@@ -255,6 +277,9 @@ class Manifest(ContractModel):
         secrets = [s.name for s in self.user_secrets]
         if len(secrets) != len(set(secrets)):
             raise ValueError("nomes de 'user_secrets' repetidos")
+        companions = [c.id for c in self.companions]
+        if len(companions) != len(set(companions)):
+            raise ValueError("há 'companions' com o mesmo 'id'")
         if len(panels) != len(set(panels)):
             raise ValueError("há 'custom_panels' com o mesmo 'id'")
         return self

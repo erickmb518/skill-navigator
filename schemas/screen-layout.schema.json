@@ -193,7 +193,7 @@
       "type": "object"
     }
   },
-  "$id": "https://nexstudio/skills/contract/1.5/screen-layout.schema.json",
+  "$id": "https://nexstudio/skills/contract/1.6/screen-layout.schema.json",
   "additionalProperties": false,
   "description": "A whole screen.",
   "properties": {

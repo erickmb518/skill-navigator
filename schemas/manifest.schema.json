@@ -284,6 +284,86 @@
       "title": "Column",
       "type": "object"
     },
+    "Companion": {
+      "additionalProperties": false,
+      "description": "A program the person installs next to the skill (contract 1.6), e.g. a browser extension that uses it.\n\nnexStudio shows it on the skill screen with a download link and its own install steps for the ``kind``; the plugin\ngives only plain text and an https address, never instructions as HTML.",
+      "properties": {
+        "browsers": {
+          "items": {
+            "enum": [
+              "chrome",
+              "edge"
+            ],
+            "type": "string"
+          },
+          "maxItems": 2,
+          "minItems": 1,
+          "title": "Browsers",
+          "type": "array"
+        },
+        "description": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Description",
+          "type": "object"
+        },
+        "download_url": {
+          "description": "Zip with the program (https).",
+          "pattern": "^https://[^\\s]{3,300}$",
+          "title": "Download Url",
+          "type": "string"
+        },
+        "help_url": {
+          "anyOf": [
+            {
+              "pattern": "^https://[^\\s]{3,300}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Page with more about the program (https).",
+          "title": "Help Url"
+        },
+        "id": {
+          "pattern": "^[a-z][a-z0-9-]{1,31}$",
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "const": "browser_extension",
+          "description": "What it is; decides the install steps nexStudio shows.",
+          "title": "Kind",
+          "type": "string"
+        },
+        "name": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Name",
+          "type": "object"
+        },
+        "version": {
+          "pattern": "^\\d+\\.\\d+\\.\\d+(?:-[0-9A-Za-z.-]+)?$",
+          "title": "Version",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "name",
+        "description",
+        "version",
+        "download_url",
+        "browsers"
+      ],
+      "title": "Companion",
+      "type": "object"
+    },
     "CustomPanel": {
       "additionalProperties": false,
       "description": "A plugin-served panel, drawn isolated inside a grid cell. Needs a justification.",
@@ -840,7 +920,7 @@
       "type": "object"
     }
   },
-  "$id": "https://nexstudio/skills/contract/1.5/manifest.schema.json",
+  "$id": "https://nexstudio/skills/contract/1.6/manifest.schema.json",
   "additionalProperties": false,
   "description": "The whole manifest.",
   "properties": {
@@ -860,6 +940,15 @@
       "maxItems": 20,
       "minItems": 1,
       "title": "Artifact Types",
+      "type": "array"
+    },
+    "companions": {
+      "description": "Contract 1.6. Programs installed next to the skill, such as a browser extension, shown with download and install steps.",
+      "items": {
+        "$ref": "#/$defs/Companion"
+      },
+      "maxItems": 3,
+      "title": "Companions",
       "type": "array"
     },
     "contract_version": {

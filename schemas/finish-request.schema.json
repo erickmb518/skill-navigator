@@ -81,7 +81,7 @@
       "type": "object"
     }
   },
-  "$id": "https://nexstudio/skills/contract/1.5/finish-request.schema.json",
+  "$id": "https://nexstudio/skills/contract/1.6/finish-request.schema.json",
   "additionalProperties": false,
   "description": "Body of ``POST /api/skills/host/v1/executions/{id}/finish``.",
   "properties": {

@@ -68,7 +68,7 @@
       "type": "object"
     }
   },
-  "$id": "https://nexstudio/skills/contract/1.5/event-batch.schema.json",
+  "$id": "https://nexstudio/skills/contract/1.6/event-batch.schema.json",
   "additionalProperties": false,
   "description": "Body of ``POST /api/skills/host/v1/executions/{id}/events``.",
   "properties": {

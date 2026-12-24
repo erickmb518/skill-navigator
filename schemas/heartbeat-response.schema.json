@@ -1,5 +1,5 @@
 {
-  "$id": "https://nexstudio/skills/contract/1.5/heartbeat-response.schema.json",
+  "$id": "https://nexstudio/skills/contract/1.6/heartbeat-response.schema.json",
   "additionalProperties": false,
   "description": "Answer of ``POST /api/skills/host/v1/executions/{id}/heartbeat``.",
   "properties": {
