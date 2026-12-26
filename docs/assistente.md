@@ -50,6 +50,12 @@ em `watch_result`. A extensão notifica só quando `met` é verdadeiro (e a vigi
 primeira falha seguida. `reload` diz se a conferência abre a página numa aba escondida (preço, portal) ou lê a aba
 que a pessoa já tem aberta (WhatsApp Web).
 
+## Planilhas e ecossistema
+
+`table_add` e `table_save` existem em toda vez fora da conferência de vigia: o modelo junta linhas página a página e
+termina com `table_save`; a extensão monta o CSV e guarda a tabela na execução do nexStudio. Com `ecosystem`, o modelo
+consulta outros sistemas por `ecosystem_tools` e `ecosystem_read`; quem chama o nexStudio (só leitura) é a extensão.
+
 ## Regras que ficam na extensão
 
 - Sem limite de passos: a vez termina com `reply`, com **Parar** ou depois de dez ações seguidas sem sucesso.

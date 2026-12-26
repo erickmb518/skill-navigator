@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.9.0 (2026-12-26)
+
+- **Planilhas:** ferramentas `table_add` (linhas página a página, mesmas colunas) e `table_save` (a extensão baixa o
+  CSV e guarda a tabela na execução), nos dois modos, fora das conferências de vigia (`navigator_core/assist_extras.py`).
+- **Ecossistema:** com o novo parâmetro `ecosystem` de `browse_assist_turn`, o modelo ganha `ecosystem_tools` e
+  `ecosystem_read`, consultas só de leitura aos outros sistemas da nexNation, feitas pela extensão no nexStudio. Execução
+  programada não recebe essas ferramentas.
+- A tela da habilidade oferece a extensão nex-navigator 0.9.0 (execuções no nexStudio e voz).
+
 ## 0.8.0 (2026-12-26)
 
 - **Vigias ("me avise quando..."):** nova ferramenta `watch_page` nos dois modos (`condition`, `summary`,

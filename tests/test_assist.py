@@ -194,3 +194,15 @@ def test_watch_check_runs_read_only_even_when_asked_to_act() -> None:
         assist.catalog.build_platform = original
     assert out["ok"] and out["tool_calls"][0]["name"] == "watch_result"
     assert "click" not in seen["tools"] and "CONFERÊNCIA DE VIGIA" in seen["prompt"]
+
+
+def test_table_tools_always_and_ecosystem_only_when_reachable_and_not_scheduled():
+    from navigator_core.assist import assist_prompt, assist_tools
+    names = lambda tools: [t.name for t in tools]  # noqa: E731
+    assert {"table_add", "table_save"} <= set(names(assist_tools("ask")))
+    assert "ecosystem_read" not in names(assist_tools("act"))
+    assert {"ecosystem_tools", "ecosystem_read"} <= set(names(assist_tools("act", ecosystem=True)))
+    assert names(assist_tools("act", ecosystem=True))[-1] == "reply"
+    assert "table_add" not in names(assist_tools("ask", True, True, True))  # a watch check only reads
+    assert "ecosystem_tools" in assist_prompt("ask", "https://x.test", ecosystem=True)
+    assert "ecosystem_tools" not in assist_prompt("ask", "https://x.test")

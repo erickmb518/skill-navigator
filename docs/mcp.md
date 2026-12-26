@@ -64,6 +64,7 @@ nunca chega ao navegador.
 | `scheduled` | booleano | Execução de uma tarefa programada e aprovada antes: ninguém olhando, sem `schedule_task` nem `watch_page`. |
 | `watch` | texto | Conferência de uma vigia: a condição que a pessoa quer ver acontecer. Força só leitura (`ask`, `scheduled`) e troca `reply` por `watch_result`. |
 | `last_seen` | texto | O que a conferência anterior da vigia viu (até 300 caracteres). |
+| `ecosystem` | booleano | A extensão alcança os outros sistemas da nexNation: dá `ecosystem_tools` e `ecosystem_read` (ignorado em execução programada). |
 
 No modo `act` (fora de execução programada) o modelo tem também `schedule_task` (`task`, `summary`, `at` local
 `AAAA-MM-DDTHH:MM`, `repeat` = `none`, `daily`, `weekdays` ou `weekly`, `url`): quem guarda, pede a aprovação e roda

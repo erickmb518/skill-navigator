@@ -14,6 +14,7 @@ import httpx
 from navigator_core.agent.loop import trimmed
 from navigator_core.agent.prompt import PAGE_CLOSE, PAGE_OPEN
 from navigator_core.agent.tools import _SPECS, _obj
+from navigator_core.assist_extras import extra_prompt, extra_tools
 from navigator_core.errors import NavError
 from navigator_core.providers import catalog
 from navigator_core.providers.base import Message, ToolCall, ToolResult, ToolSpec
@@ -99,7 +100,7 @@ NAVIGATE = ToolSpec("navigate", "Abre um endereço na aba da pessoa (só http ou
                     _obj({"url": {"type": "string", "description": "Endereço completo https://..."}}, ["url"]))
 
 
-def assist_tools(mode: str, scheduled: bool = False, watch: bool = False) -> List[ToolSpec]:
+def assist_tools(mode: str, scheduled: bool = False, watch: bool = False, ecosystem: bool = False) -> List[ToolSpec]:
     """The tools of the mode (``ask`` only reads; ``act`` also acts and schedules), ``reply`` last.
 
     A scheduled run (no person watching) cannot schedule nor watch. A check of a watch only reads (``point_at`` is
@@ -109,11 +110,11 @@ def assist_tools(mode: str, scheduled: bool = False, watch: bool = False) -> Lis
         return [own.get(name) or _SPECS[name] for name in READ if name != "point_at"] + [WATCH_RESULT]
     names = ACT if mode == "act" else READ
     extra = ([SCHEDULE] if mode == "act" else []) + [WATCH] if not scheduled else []
-    return [own.get(name) or _SPECS[name] for name in names] + extra + [REPLY]
+    return [own.get(name) or _SPECS[name] for name in names] + extra + extra_tools(ecosystem, False) + [REPLY]
 
 
 def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = False, watch: str = "",
-                  last_seen: str = "") -> str:
+                  last_seen: str = "", ecosystem: bool = False) -> str:
     """
     System instructions of the assistant.
 
@@ -153,6 +154,7 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
            "Calcule 'at' a partir de 'Agora'."] if mode == "act" and not scheduled else []),
         *(["Para 'me avise quando...', use 'watch_page' (em qualquer modo): leia a página antes e ponha na condição "
            "o valor de agora quando ela compara (preço, quantidade, última mensagem)."] if not scheduled else []),
+        *extra_prompt(ecosystem, bool(watch)),
         *(["ESTA É UMA EXECUÇÃO PROGRAMADA: a pessoa aprovou esta tarefa antes e não está olhando agora. Faça só o que "
            "a tarefa diz, sem perguntar nada a ela. Se algo impedir (página diferente do esperado, login pedido, "
            "pessoa ou item não encontrado, ação recusada), não improvise: pare e explique no 'reply' o que "
@@ -248,7 +250,8 @@ def _bad(why: str) -> NavError:
 async def assist_turn(provider: str, model: str, mode: str, page_url: str, messages: List[Dict[str, Any]],
                       secret: Callable[[str], str], client: Optional[httpx.AsyncClient] = None,
                       model_url: str = "", model_token: str = "", now: str = "",
-                      scheduled: bool = False, watch: str = "", last_seen: str = "") -> Dict[str, Any]:
+                      scheduled: bool = False, watch: str = "", last_seen: str = "",
+                      ecosystem: bool = False) -> Dict[str, Any]:
     """
     Ask the model for its next move in the conversation.
 
@@ -271,8 +274,10 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
             adapter = catalog.build(provider, model, secret, client)
         if watch:
             mode, scheduled = "ask", True
-        reply = await adapter.complete(assist_prompt(mode, page_url, now, scheduled, watch, last_seen), history,
-                                       assist_tools(mode, scheduled, bool(watch)))
+        if scheduled:
+            ecosystem = False  # a task's authorization does not reach the other systems
+        reply = await adapter.complete(assist_prompt(mode, page_url, now, scheduled, watch, last_seen, ecosystem),
+                                       history, assist_tools(mode, scheduled, bool(watch), ecosystem))
     except NavError as exc:
         return {"ok": False, "error": exc.as_dict()}
     return {"ok": True, "text": reply.text,
