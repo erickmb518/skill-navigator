@@ -1,7 +1,7 @@
 {
   "contract_version": "1.6",
   "id": "assisted-browsing",
-  "version": "0.6.1",
+  "version": "0.7.0",
   "name": {
     "pt-BR": "Navegação Auxiliada",
     "en": "Assisted Browsing"
@@ -1128,10 +1128,10 @@
         "pt-BR": "Extensão Navegação Auxiliada"
       },
       "description": {
-        "pt-BR": "Assistente no painel lateral do navegador: conversa sobre a página aberta e age nela com a sua aprovação, usando a sua conta do nexStudio."
+        "pt-BR": "Assistente no painel lateral do navegador: conversa sobre a página aberta e age nela com a sua aprovação, grava caminhos como rotinas do Web Pilot e os repete, usando a sua conta do nexStudio."
       },
-      "version": "0.6.1",
-      "download_url": "https://github.com/erickmb518/nex-navigator/archive/refs/tags/0.6.1.zip",
+      "version": "0.7.0",
+      "download_url": "https://github.com/erickmb518/nex-navigator/archive/refs/tags/0.7.0.zip",
       "browsers": [
         "chrome",
         "edge"

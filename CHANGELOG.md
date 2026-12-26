@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.7.0 (2026-12-26)
+
+- A tela da habilidade oferece a extensão nex-navigator 0.7.0: **Rotinas** grava um caminho feito na página e o salva
+  como Rotina do Web Pilot em rascunho no nexStudio (Onde Roda = Navegador da Pessoa); as rotinas publicadas rodam na
+  aba da pessoa, com os logins dela, e a execução fica registrada no nexStudio. Precisa do Web Pilot 0.9.6. Sem
+  mudança nas ferramentas deste plugin.
+
 ## 0.6.1 (2026-12-26)
 
 - A tela da habilidade oferece a extensão nex-navigator 0.6.1: cada tarefa programada roda com a autorização própria
