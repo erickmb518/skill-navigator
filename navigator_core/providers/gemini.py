@@ -10,7 +10,9 @@ from typing import Any, Dict, List
 from navigator_core.providers.base import Message, Provider, Reply, ToolCall, ToolSpec
 
 ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-_DROP = ("additionalProperties", "$schema", "default")
+# Keywords Gemini refuses or answers with a bare "invalid argument" to (length and size limits stay in the other
+# providers' schemas; the extension checks them anyway).
+_DROP = ("additionalProperties", "$schema", "default", "maxItems", "minItems", "maxLength", "minLength", "pattern")
 
 
 def gemini_schema(schema: Any) -> Any:

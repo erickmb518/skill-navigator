@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.9.3 (2026-12-26)
+
+- **Correção:** com a IA do nexStudio, a conversa ainda falhava com "Request contains an invalid argument": o Gemini
+  recusa lista de listas (`rows` do `table_add`) e responde assim a limites de tamanho. Agora cada linha vai como
+  texto JSON e `gemini_schema` tira `maxItems`, `minItems`, `maxLength`, `minLength` e `pattern` (os outros
+  fornecedores seguem com os limites). O teste das ferramentas confere também isso.
+- A tela da habilidade oferece a extensão nex-navigator 0.9.3.
+
 ## 0.9.2 (2026-12-26)
 
 - **Correção:** com a IA do nexStudio (Gemini), a conversa falhava em toda mensagem ("A IA do nexStudio não

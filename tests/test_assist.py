@@ -212,8 +212,13 @@ def test_every_tool_schema_is_in_the_subset_gemini_accepts():
     """Gemini refuses an enum on a non-text field and an object without properties (the platform model is Gemini)."""
     from navigator_core.assist import assist_tools
 
+    from navigator_core.providers.gemini import _DROP, gemini_schema
+
     def walk(schema, where):
         if isinstance(schema, dict):
+            assert not set(schema) & set(_DROP), f"{where}: {set(schema) & set(_DROP)}"
+            if schema.get("type") == "array":
+                assert schema["items"].get("type") != "array", f"{where}: lista de listas"
             if "enum" in schema:
                 assert schema.get("type") == "string", f"{where}: enum só em texto"
             if schema.get("type") == "object" and where.count(".") > 0:
@@ -226,4 +231,4 @@ def test_every_tool_schema_is_in_the_subset_gemini_accepts():
 
     for mode in ("ask", "act"):
         for tool in assist_tools(mode, ecosystem=True) + assist_tools(mode, True, True):
-            walk(tool.parameters, tool.name)
+            walk(gemini_schema(tool.parameters), tool.name)

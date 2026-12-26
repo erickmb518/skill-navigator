@@ -21,9 +21,9 @@ TABLE_ADD = ToolSpec(
     {"type": "object", "additionalProperties": False, "required": ["rows"], "properties": {
         "columns": {"type": "array", "maxItems": MAX_COLUMNS, "items": {"type": "string", "maxLength": 80},
                     "description": "Nomes das colunas (só na primeira chamada ou se a tabela ainda estiver vazia)."},
-        "rows": {"type": "array", "maxItems": MAX_ROWS_PER_CALL,
-                 "items": {"type": "array", "maxItems": MAX_COLUMNS, "items": {"type": "string", "maxLength": 2000}},
-                 "description": "Linhas, cada uma com um valor por coluna, na ordem das colunas."},
+        "rows": {"type": "array", "maxItems": MAX_ROWS_PER_CALL, "items": {"type": "string"},  # Gemini: no list of lists
+                 "description": "Linhas, uma por item, cada uma como lista JSON de textos com um valor por coluna, na "
+                                "ordem das colunas (ex.: [\"Ana\", \"R$ 10,00\"])."},
         "source": {"type": "string", "maxLength": 300, "description": "Página de onde vieram (ex.: 'página 3 de 12')."},
     }},
 )
