@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.6.0 (2026-12-26)
+
+- **Tarefas programadas** (extensão nex-navigator 0.6.0, oferecida na tela da habilidade): no modo Agir o assistente
+  tem a ferramenta `schedule_task` (`task`, `summary`, `at`, `repeat`, `url`) para programar algo para depois; a
+  pessoa aprova no painel e a extensão roda a tarefa sozinha na hora.
+- `browse_assist_turn` aceita `now` (data e hora locais da pessoa, para calcular o horário) e `scheduled` (execução
+  programada: sem `schedule_task` e com as regras de quem não está olhando no prompt).
+- Plugin e extensão saem com o mesmo número de versão a partir desta (`tests/test_release.py`).
+
 ## 0.5.2 (2026-12-26)
 
 - A tela da habilidade oferece a extensão nex-navigator 0.5.1 (escrita em editores ricos, como o WhatsApp Web).

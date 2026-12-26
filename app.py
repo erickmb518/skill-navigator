@@ -128,11 +128,15 @@ async def browse_assist_turn(
     model: Annotated[str, Field(description="Modelo (vazio usa o padrão do fornecedor).", max_length=100)] = "",
     mode: Annotated[str, Field(description="ask (só lê) ou act (também age).", max_length=10)] = "ask",
     page_url: Annotated[str, Field(description="Endereço da aba quando a pessoa escreveu.", max_length=2000)] = "",
+    now: Annotated[str, Field(description="Data e hora locais da pessoa (ex.: 'sábado, 26/12/2026 16:16, "
+                                          "America/Sao_Paulo'), para programar tarefas.", max_length=80)] = "",
+    scheduled: Annotated[bool, Field(description="Execução de uma tarefa programada e aprovada antes (ninguém "
+                                                 "olhando; não programa outras).")] = False,
 ) -> Dict[str, Any]:
     """Próximo passo do assistente da extensão nex-navigator: chama a IA (do nexStudio ou com a chave da pessoa)."""
     call = current_call()
     return await assist_turn(provider, model, mode, page_url, messages, call.secret, model_url=call.model_url,
-                             model_token=call.model_token)
+                             model_token=call.model_token, now=now, scheduled=scheduled)
 
 
 if __name__ == "__main__":  # pragma: no cover - local run

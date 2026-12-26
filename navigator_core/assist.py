@@ -43,25 +43,49 @@ POINT_AT = ToolSpec("point_at", "Mostra um elemento à pessoa: a página rola at
                     _obj({"ref": _REF, "label": _LABEL}, ["ref", "label"]))
 
 
+SCHEDULE = ToolSpec(
+    "schedule_task",
+    "Programa uma tarefa para rodar sozinha mais tarde nesta mesma página (ou num endereço dado), com a aba e os "
+    "logins da pessoa. Use quando ela pedir algo para depois ('daqui a 5 minutos', 'amanhã às 9h', 'todo dia às 8h'). "
+    "A pessoa aprova no painel antes de a tarefa ser guardada; na hora, a tarefa roda sem ninguém olhando e só pode "
+    "fazer o que foi aprovado. O navegador precisa estar aberto na hora.",
+    _obj({"task": {"type": "string", "description": "Instrução completa para a execução futura, sem depender desta "
+                   "conversa: o que fazer, onde e com quais textos exatos (ex.: 'No WhatsApp Web, abra a conversa "
+                   "com Truco e envie a mensagem \"Oi\".')."},
+          "summary": {"type": "string", "description": "Resumo curto do que a tarefa faz, para a pessoa aprovar "
+                      "(até 120 caracteres)."},
+          "at": {"type": "string", "description": "Data e hora locais da primeira execução, no formato "
+                 "AAAA-MM-DDTHH:MM, calculadas a partir de 'Agora' nas instruções."},
+          "repeat": {"type": "string", "enum": ["none", "daily", "weekdays", "weekly"],
+                     "description": "none (uma vez), daily (todo dia), weekdays (de segunda a sexta) ou weekly "
+                     "(toda semana no mesmo dia)."},
+          "url": {"type": "string", "description": "Endereço onde a tarefa começa (vazio = a página atual)."}},
+         ["task", "summary", "at", "repeat"]))
+
 NAVIGATE = ToolSpec("navigate", "Abre um endereço na aba da pessoa (só http ou https).",
                     _obj({"url": {"type": "string", "description": "Endereço completo https://..."}}, ["url"]))
 
 
-def assist_tools(mode: str) -> List[ToolSpec]:
-    """The tools of the mode (``ask`` only reads; ``act`` also acts), ``reply`` last."""
+def assist_tools(mode: str, scheduled: bool = False) -> List[ToolSpec]:
+    """The tools of the mode (``ask`` only reads; ``act`` also acts and schedules), ``reply`` last.
+
+    A scheduled run (no person watching) cannot schedule other tasks."""
     names = ACT if mode == "act" else READ
     own = {"navigate": NAVIGATE, "point_at": POINT_AT}
-    return [own.get(name) or _SPECS[name] for name in names] + [REPLY]
+    extra = [SCHEDULE] if mode == "act" and not scheduled else []
+    return [own.get(name) or _SPECS[name] for name in names] + extra + [REPLY]
 
 
-def assist_prompt(mode: str, page_url: str) -> str:
+def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = False) -> str:
     """
     System instructions of the assistant.
 
     @pattern Template
     @governedBy docs/assistente.md
-    @preExecution ``mode`` is ``ask`` or ``act``.
-    @postExecution Text in Portuguese: who the assistant is, the page framing, the mode and the approval rule.
+    @preExecution ``mode`` is ``ask`` or ``act``; ``now`` is the person's local date and time, as the extension
+                  wrote it; ``scheduled`` marks a run of a task the person scheduled and approved earlier.
+    @postExecution Text in Portuguese: who the assistant is, the page framing, the mode, the approval rule, the time
+                   and, for a scheduled run, the unattended rules.
     """
     mode_text = ("Modo Perguntar: você só lê. Pode ler, rolar, procurar texto e abrir endereços; NÃO pode clicar, "
                  "escrever nem escolher opções. Se a pessoa pedir uma ação, explique que ela precisa trocar para o "
@@ -86,6 +110,13 @@ def assist_prompt(mode: str, page_url: str) -> str:
         "Faça só o que a pessoa pediu, pelo caminho mais curto. Uma ferramenta por vez. Não repita uma ação que não "
         "mudou nada. Termine sempre a sua vez com 'reply'.",
         f"A aba estava em {page_url or 'endereço desconhecido'} quando a pessoa escreveu.",
+        *([f"Agora: {_text(now, 80)}."] if now else []),
+        *(["Para algo que a pessoa quer mais tarde, use 'schedule_task' (não espere nem diga que não consegue). "
+           "Calcule 'at' a partir de 'Agora'."] if mode == "act" and not scheduled else []),
+        *(["ESTA É UMA EXECUÇÃO PROGRAMADA: a pessoa aprovou esta tarefa antes e não está olhando agora. Faça só o que "
+           "a tarefa diz, sem perguntar nada a ela. Se algo impedir (página diferente do esperado, login pedido, "
+           "pessoa ou item não encontrado, ação recusada), não improvise: pare e explique no 'reply' o que "
+           "aconteceu. Termine com 'reply' resumindo o que foi feito."] if scheduled else []),
     ])
 
 
@@ -170,7 +201,8 @@ def _bad(why: str) -> NavError:
 
 async def assist_turn(provider: str, model: str, mode: str, page_url: str, messages: List[Dict[str, Any]],
                       secret: Callable[[str], str], client: Optional[httpx.AsyncClient] = None,
-                      model_url: str = "", model_token: str = "") -> Dict[str, Any]:
+                      model_url: str = "", model_token: str = "", now: str = "",
+                      scheduled: bool = False) -> Dict[str, Any]:
     """
     Ask the model for its next move in the conversation.
 
@@ -190,7 +222,8 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
             adapter = catalog.build_platform(model, model_url, model_token, client)
         else:
             adapter = catalog.build(provider, model, secret, client)
-        reply = await adapter.complete(assist_prompt(mode, page_url), history, assist_tools(mode))
+        reply = await adapter.complete(assist_prompt(mode, page_url, now, scheduled), history,
+                                       assist_tools(mode, scheduled))
     except NavError as exc:
         return {"ok": False, "error": exc.as_dict()}
     return {"ok": True, "text": reply.text,

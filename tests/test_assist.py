@@ -131,3 +131,19 @@ def test_ai_of_nexstudio_explains_when_the_call_brought_no_token_or_was_refused(
 
     refused = _run(go())
     assert refused["error"]["code"] == "PLATFORM_MODEL_REFUSED" and "40 chamadas" in refused["error"]["why"]
+
+
+def test_schedule_task_only_when_acting_with_the_person() -> None:
+    from navigator_core.assist import assist_prompt
+
+    act = {t.name: t for t in assist_tools("act")}
+    assert "schedule_task" in act and list(act)[-1] == "reply"
+    assert act["schedule_task"].parameters["required"] == ["task", "summary", "at", "repeat"]
+    assert "schedule_task" not in [t.name for t in assist_tools("ask")]
+    assert "schedule_task" not in [t.name for t in assist_tools("act", scheduled=True)]
+    prompt = assist_prompt("act", "https://web.whatsapp.com/", "sábado, 26/12/2026 16:16, America/Sao_Paulo")
+    assert "Agora: sábado, 26/12/2026 16:16" in prompt and "schedule_task" in prompt
+    assert "EXECUÇÃO PROGRAMADA" not in prompt
+    unattended = assist_prompt("act", "https://web.whatsapp.com/", "x", scheduled=True)
+    assert "EXECUÇÃO PROGRAMADA" in unattended and "Calcule 'at'" not in unattended
+    assert "Agora:" not in assist_prompt("ask", "")

@@ -31,6 +31,15 @@ chave da pessoa (**Minha Chave** da habilidade). Nenhuma chave chega ao navegado
 - **`point_at {ref, label}`**: o modelo mostra um elemento; a extensão rola até ele e o destaca com o rótulo.
 - **`reply.refs`**: os elementos citados na resposta viram selos; passar o mouse destaca o elemento na página.
 
+## Tarefas programadas
+
+No modo Agir o modelo pode chamar `schedule_task` quando a pessoa pede algo para depois; a extensão manda a hora local
+em `now` a cada passo para ele calcular `at`. A extensão confere os argumentos, mostra o cartão **Programar Tarefa?** e
+só guarda com o sim da pessoa. Na hora, o service worker da extensão roda o mesmo laço com `scheduled: true`: o prompt
+diz que ninguém está olhando e que ele deve parar e explicar quando algo impedir, e `schedule_task` some. A regra de
+ação sensível sem ninguém olhando fica na extensão (`src/lib/schedule.js`): só o tipo de ação que a tarefa pede, nunca
+senha ou cartão.
+
 ## Regras que ficam na extensão
 
 - Sem limite de passos: a vez termina com `reply`, com **Parar** ou depois de dez ações seguidas sem sucesso.

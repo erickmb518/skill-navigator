@@ -60,6 +60,12 @@ nunca chega ao navegador.
 | `model` | texto | Modelo (vazio usa o padrão do fornecedor). |
 | `mode` | texto | `ask` (só lê) ou `act` (também clica, escreve, escolhe e aperta teclas). |
 | `page_url` | texto | Endereço da aba quando a pessoa escreveu. |
+| `now` | texto | Data e hora locais da pessoa (ex.: `sábado, 26/12/2026 16:16, America/Sao_Paulo`), para calcular o horário de uma tarefa programada. |
+| `scheduled` | booleano | Execução de uma tarefa programada e aprovada antes: ninguém olhando, sem `schedule_task`. |
+
+No modo `act` (fora de execução programada) o modelo tem também `schedule_task` (`task`, `summary`, `at` local
+`AAAA-MM-DDTHH:MM`, `repeat` = `none`, `daily`, `weekdays` ou `weekly`, `url`): quem guarda, pede a aprovação e roda
+a tarefa na hora é a extensão.
 
 O texto das páginas é emoldurado como conteúdo de terceiros pelo próprio plugin, e só as duas leituras mais recentes
 vão inteiras ao modelo. Resposta: `{"ok": true, "text", "tool_calls": [{id, name, args}], "raw", "usage": {provider,
