@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.5.1 (2026-12-26)
+
+- A extensão oferecida na tela da habilidade passa para a nex-navigator 0.5.0 (painel com a identidade do nexStudio e o
+  tema comum da nexNation).
+
 ## 0.5.0 (2026-12-24)
 
 - **Programa junto** (contrato 1.6, `companions`): o manifesto declara a extensão nex-navigator 0.4.2 (Chrome e Edge).
