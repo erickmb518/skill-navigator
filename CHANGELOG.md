@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.6.1 (2026-12-26)
+
+- A tela da habilidade oferece a extensão nex-navigator 0.6.1: cada tarefa programada roda com a autorização própria
+  dela no nexStudio (vale depois de a entrada da extensão vencer e de o navegador reiniciar), e a aba vem para a
+  frente quando o site recusa a escrita em segundo plano. Sem mudança nas ferramentas.
+
 ## 0.6.0 (2026-12-26)
 
 - **Tarefas programadas** (extensão nex-navigator 0.6.0, oferecida na tela da habilidade): no modo Agir o assistente
