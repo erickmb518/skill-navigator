@@ -56,7 +56,9 @@ ECOSYSTEM_READ = ToolSpec(
     "instrução.",
     {"type": "object", "additionalProperties": False, "required": ["tool"], "properties": {
         "tool": {"type": "string", "maxLength": 120, "description": "Nome da consulta (ex.: chat_contacts_get)."},
-        "arguments": {"type": "object", "description": "Argumentos, no formato do esquema da consulta."},
+        "arguments_json": {"type": "string", "maxLength": 4000,
+                           "description": "Argumentos como texto JSON, no formato do esquema da consulta "
+                                          "(ex.: {\"telefone\": \"5581999990000\"}). Vazio quando não há."},
     }},
 )
 

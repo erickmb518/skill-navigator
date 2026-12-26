@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.9.2 (2026-12-26)
+
+- **Correção:** com a IA do nexStudio (Gemini), a conversa falhava em toda mensagem ("A IA do nexStudio não
+  respondeu", ClientError): o Gemini recusa `enum` em campo que não é texto (`every_minutes` da vigia) e objeto sem
+  campos (`arguments` da consulta ao ecossistema). Agora `every_minutes` é texto (`"5"`, `"15"`, ...),
+  a consulta recebe `arguments_json` e o esquema enviado à plataforma passa pelo mesmo filtro do Gemini
+  (`gemini_schema`). Um teste confere que toda ferramenta fica dentro do que o Gemini aceita.
+- A tela da habilidade oferece a extensão nex-navigator 0.9.2.
+
 ## 0.9.1 (2026-12-26)
 
 - A tela da habilidade oferece a extensão nex-navigator 0.9.1: a tarefa programada passa a rodar na página programada,

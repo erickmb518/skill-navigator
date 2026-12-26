@@ -15,7 +15,7 @@ import httpx
 
 from navigator_core.errors import NavError
 from navigator_core.providers.base import TIMEOUT, Message, Provider, Reply, ToolCall, ToolSpec
-from navigator_core.providers.gemini import GeminiProvider
+from navigator_core.providers.gemini import GeminiProvider, gemini_schema
 
 RETRY_STATUS = (502, 503, 504)
 RETRIES = 2
@@ -35,7 +35,8 @@ class NexStudioProvider(Provider):
         body: Dict[str, Any] = {
             "model": self.model, "system": system,
             "contents": [GeminiProvider._content(m) for m in messages],
-            "tools": [{"name": t.name, "description": t.description, "parameters": t.parameters} for t in tools],
+            "tools": [{"name": t.name, "description": t.description, "parameters": gemini_schema(t.parameters)}
+                      for t in tools],  # the platform model is Gemini: same schema subset
             "tool_mode": "ANY" if tools else "AUTO",
         }
         data = await self._send(body)

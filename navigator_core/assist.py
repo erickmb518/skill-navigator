@@ -75,7 +75,7 @@ WATCH = ToolSpec(
                         "sem depender desta conversa, com os valores de agora quando houver (ex.: 'O preço do voo "
                         "GRU-REC de 10/01 ficar abaixo de R$ 812,00, o preço de agora').'"},
           "summary": {"type": "string", "description": "Resumo curto para a pessoa aprovar (até 120 caracteres)."},
-          "every_minutes": {"type": "integer", "enum": WATCH_EVERY,
+          "every_minutes": {"type": "string", "enum": [str(m) for m in WATCH_EVERY],  # Gemini: enum só de texto
                             "description": "De quanto em quanto tempo conferir. Prefira 15 ou mais: cada conferência "
                             "usa a IA."},
           "until": {"type": "string", "description": "Data e hora locais em que a vigia desiste, no formato "

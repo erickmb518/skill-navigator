@@ -206,3 +206,24 @@ def test_table_tools_always_and_ecosystem_only_when_reachable_and_not_scheduled(
     assert "table_add" not in names(assist_tools("ask", True, True, True))  # a watch check only reads
     assert "ecosystem_tools" in assist_prompt("ask", "https://x.test", ecosystem=True)
     assert "ecosystem_tools" not in assist_prompt("ask", "https://x.test")
+
+
+def test_every_tool_schema_is_in_the_subset_gemini_accepts():
+    """Gemini refuses an enum on a non-text field and an object without properties (the platform model is Gemini)."""
+    from navigator_core.assist import assist_tools
+
+    def walk(schema, where):
+        if isinstance(schema, dict):
+            if "enum" in schema:
+                assert schema.get("type") == "string", f"{where}: enum só em texto"
+            if schema.get("type") == "object" and where.count(".") > 0:
+                assert schema.get("properties"), f"{where}: objeto sem campos"
+            for key, value in schema.items():
+                walk(value, f"{where}.{key}")
+        elif isinstance(schema, list):
+            for value in schema:
+                walk(value, where)
+
+    for mode in ("ask", "act"):
+        for tool in assist_tools(mode, ecosystem=True) + assist_tools(mode, True, True):
+            walk(tool.parameters, tool.name)
