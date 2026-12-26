@@ -61,11 +61,18 @@ nunca chega ao navegador.
 | `mode` | texto | `ask` (só lê) ou `act` (também clica, escreve, escolhe e aperta teclas). |
 | `page_url` | texto | Endereço da aba quando a pessoa escreveu. |
 | `now` | texto | Data e hora locais da pessoa (ex.: `sábado, 26/12/2026 16:16, America/Sao_Paulo`), para calcular o horário de uma tarefa programada. |
-| `scheduled` | booleano | Execução de uma tarefa programada e aprovada antes: ninguém olhando, sem `schedule_task`. |
+| `scheduled` | booleano | Execução de uma tarefa programada e aprovada antes: ninguém olhando, sem `schedule_task` nem `watch_page`. |
+| `watch` | texto | Conferência de uma vigia: a condição que a pessoa quer ver acontecer. Força só leitura (`ask`, `scheduled`) e troca `reply` por `watch_result`. |
+| `last_seen` | texto | O que a conferência anterior da vigia viu (até 300 caracteres). |
 
 No modo `act` (fora de execução programada) o modelo tem também `schedule_task` (`task`, `summary`, `at` local
 `AAAA-MM-DDTHH:MM`, `repeat` = `none`, `daily`, `weekdays` ou `weekly`, `url`): quem guarda, pede a aprovação e roda
 a tarefa na hora é a extensão.
+
+Fora de execução programada, nos dois modos, o modelo tem `watch_page` (`condition`, `summary`, `every_minutes` = 5,
+15, 30, 60 ou 180, `until` local até 7 dias, `url`, `reload`): vigiar uma página e avisar quando algo acontecer. Na
+conferência (`watch` preenchido) as ferramentas são só de leitura, sem `point_at`, e a vez termina com `watch_result`
+(`met`, `observation`, `message`).
 
 O texto das páginas é emoldurado como conteúdo de terceiros pelo próprio plugin, e só as duas leituras mais recentes
 vão inteiras ao modelo. Resposta: `{"ok": true, "text", "tool_calls": [{id, name, args}], "raw", "usage": {provider,

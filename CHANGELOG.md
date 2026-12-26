@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.8.0 (2026-12-26)
+
+- **Vigias ("me avise quando..."):** nova ferramenta `watch_page` nos dois modos (`condition`, `summary`,
+  `every_minutes`, `until`, `url`, `reload`), aprovada pela pessoa no painel. `browse_assist_turn` ganha `watch` (a
+  condição, numa conferência) e `last_seen` (o que a conferência anterior viu): a conferência só lê e termina com
+  `watch_result` (`met`, `observation`, `message`). Execução programada não cria vigias.
+- A tela da habilidade oferece a extensão nex-navigator 0.8.0, que confere as vigias e notifica quando acontece.
+
 ## 0.7.0 (2026-12-26)
 
 - A tela da habilidade oferece a extensão nex-navigator 0.7.0: **Rotinas** grava um caminho feito na página e o salva

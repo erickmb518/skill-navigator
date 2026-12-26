@@ -147,3 +147,50 @@ def test_schedule_task_only_when_acting_with_the_person() -> None:
     unattended = assist_prompt("act", "https://web.whatsapp.com/", "x", scheduled=True)
     assert "EXECUÇÃO PROGRAMADA" in unattended and "Calcule 'at'" not in unattended
     assert "Agora:" not in assist_prompt("ask", "")
+
+
+def test_watch_page_in_both_modes_and_a_check_only_reads() -> None:
+    from navigator_core.assist import assist_prompt
+
+    for mode in ("ask", "act"):
+        names = [t.name for t in assist_tools(mode)]
+        assert "watch_page" in names and names[-1] == "reply"
+        assert "watch_page" not in [t.name for t in assist_tools(mode, scheduled=True)]
+    check = [t.name for t in assist_tools("act", scheduled=True, watch=True)]
+    assert check[-1] == "watch_result" and "reply" not in check
+    assert not {"click", "type_text", "select_option", "press_key", "point_at", "watch_page", "schedule_task"} & set(check)
+    prompt = assist_prompt("ask", "https://voos.test/", "x", scheduled=True, watch="Preço abaixo de R$ 812",
+                           last_seen="Preço: R$ 845")
+    assert "CONFERÊNCIA DE VIGIA" in prompt and "R$ 812" in prompt and "Preço: R$ 845" in prompt
+    assert "EXECUÇÃO PROGRAMADA" not in prompt and "'watch_page'" not in prompt
+    assert "watch_page" in assist_prompt("ask", "", "x")
+
+
+def test_watch_check_runs_read_only_even_when_asked_to_act() -> None:
+    seen = {}
+
+    class Adapter:
+        model = "m"
+
+        async def complete(self, prompt, history, tools):
+            seen["tools"] = [t.name for t in tools]
+            seen["prompt"] = prompt
+            from navigator_core.providers.base import ToolCall
+
+            class Reply:
+                text, raw, prompt_tokens, completion_tokens = "", None, 1, 1
+                tool_calls = [ToolCall("c1", "watch_result", {"met": False, "observation": "Preço: R$ 845"})]
+            return Reply()
+
+    import navigator_core.assist as assist
+
+    original = assist.catalog.build_platform
+    assist.catalog.build_platform = lambda *a, **k: Adapter()
+    try:
+        out = asyncio.run(assist.assist_turn("nexstudio", "", "act", "https://voos.test/",
+                                             [{"role": "user", "text": "conferir"}], lambda _: "",
+                                             watch="Preço abaixo"))
+    finally:
+        assist.catalog.build_platform = original
+    assert out["ok"] and out["tool_calls"][0]["name"] == "watch_result"
+    assert "click" not in seen["tools"] and "CONFERÊNCIA DE VIGIA" in seen["prompt"]

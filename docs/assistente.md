@@ -40,6 +40,16 @@ diz que ninguém está olhando e que ele deve parar e explicar quando algo imped
 ação sensível sem ninguém olhando fica na extensão (`src/lib/schedule.js`): só o tipo de ação que a tarefa pede, nunca
 senha ou cartão.
 
+## Vigias
+
+Para "me avise quando..." o modelo chama `watch_page` (nos dois modos), depois de ler a página e com o valor de agora
+na condição quando ela compara (preço, última mensagem). A extensão mostra o cartão **Vigiar Página?**, guarda com o sim
+da pessoa e confere de `every_minutes` em `every_minutes` até `until`. Cada conferência chama o laço com `watch` e
+`last_seen`: o prompt diz que ninguém está olhando e que é só para ler; as ferramentas são só de leitura e a vez acaba
+em `watch_result`. A extensão notifica só quando `met` é verdadeiro (e a vigia termina), quando o prazo acaba e na
+primeira falha seguida. `reload` diz se a conferência abre a página numa aba escondida (preço, portal) ou lê a aba
+que a pessoa já tem aberta (WhatsApp Web).
+
 ## Regras que ficam na extensão
 
 - Sem limite de passos: a vez termina com `reply`, com **Parar** ou depois de dez ações seguidas sem sucesso.

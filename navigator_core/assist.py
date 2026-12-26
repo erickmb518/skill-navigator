@@ -62,28 +62,66 @@ SCHEDULE = ToolSpec(
           "url": {"type": "string", "description": "Endereço onde a tarefa começa (vazio = a página atual)."}},
          ["task", "summary", "at", "repeat"]))
 
+WATCH_EVERY = [5, 15, 30, 60, 180]
+
+WATCH = ToolSpec(
+    "watch_page",
+    "Vigia uma página e avisa a pessoa quando algo acontecer ('me avise quando o preço cair', 'quando o Truco "
+    "responder', 'quando sair o boleto'). A extensão confere a página de tempos em tempos, só lendo, e manda uma "
+    "notificação quando a condição acontece; depois a vigia termina. A pessoa aprova no painel antes. Não clica nem "
+    "escreve: para agir depois, use 'schedule_task'. O navegador precisa estar aberto.",
+    _obj({"condition": {"type": "string", "description": "O que precisa acontecer, conferível só lendo a página e "
+                        "sem depender desta conversa, com os valores de agora quando houver (ex.: 'O preço do voo "
+                        "GRU-REC de 10/01 ficar abaixo de R$ 812,00, o preço de agora').'"},
+          "summary": {"type": "string", "description": "Resumo curto para a pessoa aprovar (até 120 caracteres)."},
+          "every_minutes": {"type": "integer", "enum": WATCH_EVERY,
+                            "description": "De quanto em quanto tempo conferir. Prefira 15 ou mais: cada conferência "
+                            "usa a IA."},
+          "until": {"type": "string", "description": "Data e hora locais em que a vigia desiste, no formato "
+                    "AAAA-MM-DDTHH:MM, até 7 dias depois de 'Agora' (padrão: 24 horas)."},
+          "url": {"type": "string", "description": "Endereço a vigiar (vazio = a página atual)."},
+          "reload": {"type": "boolean", "description": "true (padrão) para página que só muda ao recarregar (preço, "
+                     "portal, boleto): cada conferência abre o endereço numa aba escondida. false para página que se "
+                     "atualiza sozinha (WhatsApp Web, e-mail): a conferência lê a aba que a pessoa já tem aberta."}},
+         ["condition", "summary", "every_minutes"]))
+
+WATCH_RESULT = ToolSpec(
+    "watch_result",
+    "Encerra a conferência da vigia: diz se a condição aconteceu e o que você viu agora.",
+    _obj({"met": {"type": "boolean", "description": "true só se a condição aconteceu, conferida na página."},
+          "observation": {"type": "string", "description": "O que a página mostra agora sobre a condição, curto "
+                          "(até 300 caracteres; ex.: 'Preço: R$ 845,00'). Vai para a próxima conferência."},
+          "message": {"type": "string", "description": "Com met=true: o aviso para a pessoa, curto e com o que "
+                      "aconteceu (até 200 caracteres)."}},
+         ["met", "observation"]))
+
 NAVIGATE = ToolSpec("navigate", "Abre um endereço na aba da pessoa (só http ou https).",
                     _obj({"url": {"type": "string", "description": "Endereço completo https://..."}}, ["url"]))
 
 
-def assist_tools(mode: str, scheduled: bool = False) -> List[ToolSpec]:
+def assist_tools(mode: str, scheduled: bool = False, watch: bool = False) -> List[ToolSpec]:
     """The tools of the mode (``ask`` only reads; ``act`` also acts and schedules), ``reply`` last.
 
-    A scheduled run (no person watching) cannot schedule other tasks."""
-    names = ACT if mode == "act" else READ
+    A scheduled run (no person watching) cannot schedule nor watch. A check of a watch only reads (``point_at`` is
+    for a person looking) and ends with ``watch_result`` instead of ``reply``."""
     own = {"navigate": NAVIGATE, "point_at": POINT_AT}
-    extra = [SCHEDULE] if mode == "act" and not scheduled else []
+    if watch:
+        return [own.get(name) or _SPECS[name] for name in READ if name != "point_at"] + [WATCH_RESULT]
+    names = ACT if mode == "act" else READ
+    extra = ([SCHEDULE] if mode == "act" else []) + [WATCH] if not scheduled else []
     return [own.get(name) or _SPECS[name] for name in names] + extra + [REPLY]
 
 
-def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = False) -> str:
+def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = False, watch: str = "",
+                  last_seen: str = "") -> str:
     """
     System instructions of the assistant.
 
     @pattern Template
     @governedBy docs/assistente.md
     @preExecution ``mode`` is ``ask`` or ``act``; ``now`` is the person's local date and time, as the extension
-                  wrote it; ``scheduled`` marks a run of a task the person scheduled and approved earlier.
+                  wrote it; ``scheduled`` marks a run of a task the person scheduled and approved earlier;
+                  ``watch`` is the condition of a watch being checked and ``last_seen`` what the previous check saw.
     @postExecution Text in Portuguese: who the assistant is, the page framing, the mode, the approval rule, the time
                    and, for a scheduled run, the unattended rules.
     """
@@ -113,10 +151,18 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
         *([f"Agora: {_text(now, 80)}."] if now else []),
         *(["Para algo que a pessoa quer mais tarde, use 'schedule_task' (não espere nem diga que não consegue). "
            "Calcule 'at' a partir de 'Agora'."] if mode == "act" and not scheduled else []),
+        *(["Para 'me avise quando...', use 'watch_page' (em qualquer modo): leia a página antes e ponha na condição "
+           "o valor de agora quando ela compara (preço, quantidade, última mensagem)."] if not scheduled else []),
         *(["ESTA É UMA EXECUÇÃO PROGRAMADA: a pessoa aprovou esta tarefa antes e não está olhando agora. Faça só o que "
            "a tarefa diz, sem perguntar nada a ela. Se algo impedir (página diferente do esperado, login pedido, "
            "pessoa ou item não encontrado, ação recusada), não improvise: pare e explique no 'reply' o que "
-           "aconteceu. Termine com 'reply' resumindo o que foi feito."] if scheduled else []),
+           "aconteceu. Termine com 'reply' resumindo o que foi feito."] if scheduled and not watch else []),
+        *([f"ESTA É UMA CONFERÊNCIA DE VIGIA: a pessoa pediu para ser avisada quando isto acontecer: "
+           f"\"{_text(watch, 1000)}\". Ninguém está olhando. Leia a página (role ou procure texto, se precisar), sem "
+           "clicar nem escrever, e termine com 'watch_result': met=true só se a página mostra que a condição "
+           "aconteceu; em dúvida, met=false. Página com login pedido, erro ou conteúdo diferente do esperado: "
+           "met=false, dizendo isso em 'observation'.",
+           f"Conferência anterior: {_text(last_seen, 300) or 'nenhuma (esta é a primeira)'}."] if watch else []),
     ])
 
 
@@ -202,14 +248,15 @@ def _bad(why: str) -> NavError:
 async def assist_turn(provider: str, model: str, mode: str, page_url: str, messages: List[Dict[str, Any]],
                       secret: Callable[[str], str], client: Optional[httpx.AsyncClient] = None,
                       model_url: str = "", model_token: str = "", now: str = "",
-                      scheduled: bool = False) -> Dict[str, Any]:
+                      scheduled: bool = False, watch: str = "", last_seen: str = "") -> Dict[str, Any]:
     """
     Ask the model for its next move in the conversation.
 
     @pattern Gateway
     @governedBy docs/assistente.md
     @preExecution ``secret`` reads the person's keys (sent by nexStudio in ``X-User-Secrets``); provider ``nexstudio``
-                  uses instead ``model_url`` and ``model_token`` of this call (contract 1.5).
+                  uses instead ``model_url`` and ``model_token`` of this call (contract 1.5). A ``watch`` check is
+                  always a scheduled, read-only run.
     @postExecution ``{ok, text, tool_calls, raw, usage}``, or ``{ok: false, error}`` with what/why/fix.
     """
     try:
@@ -222,8 +269,10 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
             adapter = catalog.build_platform(model, model_url, model_token, client)
         else:
             adapter = catalog.build(provider, model, secret, client)
-        reply = await adapter.complete(assist_prompt(mode, page_url, now, scheduled), history,
-                                       assist_tools(mode, scheduled))
+        if watch:
+            mode, scheduled = "ask", True
+        reply = await adapter.complete(assist_prompt(mode, page_url, now, scheduled, watch, last_seen), history,
+                                       assist_tools(mode, scheduled, bool(watch)))
     except NavError as exc:
         return {"ok": False, "error": exc.as_dict()}
     return {"ok": True, "text": reply.text,
