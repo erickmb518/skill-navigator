@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.9.1 (2026-12-26)
+
+- A tela da habilidade oferece a extensão nex-navigator 0.9.1: a tarefa programada passa a rodar na página programada,
+  não em outra aba do mesmo site. O plugin não mudou além do número (versões sincronizadas).
+
 ## 0.9.0 (2026-12-26)
 
 - **Planilhas:** ferramentas `table_add` (linhas página a página, mesmas colunas) e `table_save` (a extensão baixa o
