@@ -12,6 +12,10 @@ uma impede a ativação. Rode `python -m nexstudio_skill.validate app:skill` dep
 
 ## Manifesto (`nexstudio-skill.json`)
 - Ao mudar o comportamento, suba `version` e escreva a entrada em `CHANGELOG.md`.
+- **Versão igual à da extensão** (decisão de 2026-12-26, a partir da 0.6.0): o plugin e a extensão `nex-navigator` saem
+  sempre juntos e com o mesmo número, mesmo quando só um dos dois mudou. Ordem: suba a extensão, crie a tag `X.Y.Z`
+  lá, e então suba o plugin para `X.Y.Z` com `companions[0].version` = `X.Y.Z` e o `download_url` da tag `X.Y.Z`.
+  `tests/test_release.py` falha se os números divergirem.
 - Rótulos (`name`, `label`) com no máximo 2 palavras; sem nomes de tecnologia interna (banco, fila, armazenamento,
   motores de IA). Lista em `guides/TELAS.md`.
 - Esquemas fechados (`additionalProperties: false`) para o artefato e a entrada.
