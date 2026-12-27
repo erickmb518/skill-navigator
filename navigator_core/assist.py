@@ -73,7 +73,9 @@ WATCH = ToolSpec(
     "escreve: para agir depois, use 'schedule_task'. O navegador precisa estar aberto.",
     _obj({"condition": {"type": "string", "description": "O que precisa acontecer, conferível só lendo a página e "
                         "sem depender desta conversa, com os valores de agora quando houver (ex.: 'O preço do voo "
-                        "GRU-REC de 10/01 ficar abaixo de R$ 812,00, o preço de agora').'"},
+                        "GRU-REC de 10/01 ficar abaixo de R$ 812,00, o preço de agora'). Para resposta numa conversa, diga quem precisa "
+                        "responder e a última mensagem de cada lado agora (ex.: 'Chegar mensagem de Truco depois da "
+                        "minha \"Oi\" das 21:33; a última dele agora é \"Tudo bem?\" das 20:10')."},
           "summary": {"type": "string", "description": "Resumo curto para a pessoa aprovar (até 120 caracteres)."},
           "every_minutes": {"type": "string", "enum": [str(m) for m in WATCH_EVERY],  # Gemini: enum só de texto
                             "description": "De quanto em quanto tempo conferir. Prefira 15 ou mais: cada conferência "
@@ -153,7 +155,9 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
         *(["Para algo que a pessoa quer mais tarde, use 'schedule_task' (não espere nem diga que não consegue). "
            "Calcule 'at' a partir de 'Agora'."] if mode == "act" and not scheduled else []),
         *(["Para 'me avise quando...', use 'watch_page' (em qualquer modo): leia a página antes e ponha na condição "
-           "o valor de agora quando ela compara (preço, quantidade, última mensagem)."] if not scheduled else []),
+           "o valor de agora quando ela compara (preço, quantidade, última mensagem). Em conversa, cada mensagem vem "
+           "depois de 'Mensagem de [hora, data] Nome:', com quem a mandou: confira se a condição já aconteceu antes de "
+           "vigiar e, se já aconteceu, diga isso à pessoa em vez de criar a vigia."] if not scheduled else []),
         *extra_prompt(ecosystem, bool(watch)),
         *(["ESTA É UMA EXECUÇÃO PROGRAMADA: a pessoa aprovou esta tarefa antes e não está olhando agora. Faça só o que "
            "a tarefa diz, sem perguntar nada a ela. Se algo impedir (página diferente do esperado, login pedido, "
@@ -163,7 +167,9 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
            f"\"{_text(watch, 1000)}\". Ninguém está olhando. Leia a página (role ou procure texto, se precisar), sem "
            "clicar nem escrever, e termine com 'watch_result': met=true só se a página mostra que a condição "
            "aconteceu; em dúvida, met=false. Página com login pedido, erro ou conteúdo diferente do esperado: "
-           "met=false, dizendo isso em 'observation'.",
+           "met=false, dizendo isso em 'observation'. Em conversa, quem mandou cada mensagem vem em 'Mensagem de [hora, "
+           "data] Nome:': mensagem da própria pessoa nunca é resposta; diga em 'observation' a última mensagem de cada "
+           "lado, com hora.",
            f"Conferência anterior: {_text(last_seen, 300) or 'nenhuma (esta é a primeira)'}."] if watch else []),
     ])
 

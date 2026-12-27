@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 0.9.4 (2026-12-27)
+
+- **Correção:** a vigia "me avise quando o Truco responder" não avisava. A resposta chegou no mesmo minuto da
+  mensagem enviada, e a IA, que via só o texto das duas, tomou a resposta pela mensagem da própria pessoa. A extensão
+  0.9.4 passa a ler quem mandou cada mensagem ("Mensagem de [hora, data] Nome:"). A condição de uma vigia de resposta
+  diz quem precisa responder e a última mensagem de cada lado; antes de vigiar, a IA confere se a resposta já chegou;
+  e a conferência nunca conta mensagem da própria pessoa como resposta.
+- A tela da habilidade oferece a extensão nex-navigator 0.9.4.
+
 ## 0.9.3 (2026-12-26)
 
 - **Correção:** com a IA do nexStudio, a conversa ainda falhava com "Request contains an invalid argument": o Gemini
