@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.9.5 (2026-12-28)
+
+- Acompanha a extensão 0.9.5: a vigia de página que se atualiza sozinha (WhatsApp Web) confere pela primeira vez
+  20 s depois da aprovação. Sem mudança no plugin.
+
 ## 0.9.4 (2026-12-27)
 
 - **Correção:** a vigia "me avise quando o Truco responder" não avisava. A resposta chegou no mesmo minuto da
