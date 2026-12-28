@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 0.9.9 (2026-12-28)
+
+- **Novo:** ferramentas para a extensão 0.9.9:
+  - `shortcut_save` salva um pedido como atalho, com {Campo};
+  - `site_note_save` guarda uma dica do site (`replace` troca uma dica errada);
+  - `attachment_view` mostra a foto ou o PDF anexado.
+
+  As três só valem com a pessoa no painel.
+- **Novo:** `site_notes` (até 20 dicas de até 200 caracteres) volta ao modelo em todo turno daquele site, emoldurado
+  em `<dicas_do_site>` como pista, não como ordem.
+- **Novo:** PDF no resultado de ferramenta: vai em `inlineData` para o Gemini e a IA do nexStudio, como bloco
+  `document` para o Claude e como `file` para a OpenAI.
+
 ## 0.9.8 (2026-12-28)
 
 - **Correção:** "ligue de novo a cada minuto e meio até ela atender" recebia "não é possível". O modelo agora tem

@@ -95,3 +95,31 @@ def test_an_image_of_another_type_is_refused():
     bad[1]["results"][0]["mime"] = "text/html"
     with pytest.raises(NavError):
         to_messages([{"role": "user", "text": "x"}] + bad)
+
+
+def test_shortcut_note_and_attachment_tools_with_a_person_only():
+    ask = names(assist_tools("ask"))
+    assert {"shortcut_save", "site_note_save", "attachment_view"} <= set(ask)
+    for tools in (assist_tools("act", scheduled=True), assist_tools("ask", True, True), assist_tools("ask", batch_row=True)):
+        assert not {"shortcut_save", "site_note_save", "attachment_view"} & set(names(tools))
+    assert "attachment_view" in assist_prompt("ask", "") and "site_note_save" in assist_prompt("act", "")
+
+
+def test_site_notes_are_framed_as_hints_and_trimmed():
+    from navigator_core.assist_more import clean_notes
+
+    assert clean_notes(["  Boletos  em\nFinanceiro ", "", "x" * 300] + ["n"] * 30)[:3] == ["Boletos em Financeiro", "x" * 200, "n"]
+    assert len(clean_notes(["n"] * 30)) == 20 and clean_notes("texto") == []
+    prompt = assist_prompt("ask", "https://portal.test/", site_notes=["Boletos em Financeiro > 2ª via"])
+    assert "<dicas_do_site>\n1. Boletos em Financeiro > 2ª via\n</dicas_do_site>" in prompt and "não ordens" in prompt
+    assert "dicas_do_site" in assist_prompt("ask", "", scheduled=True, watch="x", site_notes=["a"])
+    assert "dicas_do_site" not in assist_prompt("ask", "")
+
+
+def test_a_pdf_attachment_reaches_each_provider_as_a_document():
+    shot = _shot("a", "UERG")
+    shot[1]["results"][0]["mime"] = "application/pdf"
+    tool = to_messages([{"role": "user", "text": "Preencha"}] + shot)[-1]
+    assert GeminiProvider._content(tool)["parts"][-1]["inlineData"]["mimeType"] == "application/pdf"
+    assert AnthropicProvider._message(tool)["content"][0]["content"][1]["type"] == "document"
+    assert OpenAIProvider._messages(tool)[1]["content"][1]["file"]["file_data"].startswith("data:application/pdf;base64,")

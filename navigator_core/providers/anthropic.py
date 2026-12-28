@@ -55,6 +55,7 @@ class AnthropicProvider(Provider):
             return {"role": "user", "content": [
                 {"type": "tool_result", "tool_use_id": r.id,
                  "content": ([{"type": "text", "text": r.content},
-                              {"type": "image", "source": {"type": "base64", "media_type": r.mime, "data": r.image}}]
+                              {"type": "document" if r.mime == "application/pdf" else "image",
+                               "source": {"type": "base64", "media_type": r.mime, "data": r.image}}]
                              if r.image else r.content)} for r in message.results]}
         return {"role": "user", "content": message.text}

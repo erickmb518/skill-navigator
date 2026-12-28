@@ -15,8 +15,8 @@ from navigator_core.agent.loop import trimmed
 from navigator_core.agent.prompt import PAGE_CLOSE, PAGE_OPEN
 from navigator_core.agent.tools import _SPECS, _obj
 from navigator_core.assist_extras import extra_prompt, extra_tools
-from navigator_core.assist_more import (ROW_RESULT, SEE_SCREEN, batch_row_prompt, keep_watch_prompt,
-                                          more_prompt, more_tools)
+from navigator_core.assist_more import (ROW_RESULT, SEE_SCREEN, batch_row_prompt, clean_notes, keep_watch_prompt,
+                                          more_prompt, more_tools, notes_prompt)
 from navigator_core.errors import NavError
 from navigator_core.providers import catalog
 from navigator_core.providers.base import Message, ToolCall, ToolResult, ToolSpec
@@ -27,7 +27,7 @@ MAX_MESSAGES = 400
 MAX_TEXT = 60_000
 MAX_POINTED = 8
 MAX_IMAGE = 4_000_000  # base64 characters of one screenshot (~3 MB)
-IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp")
+IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp", "application/pdf")
 POINTED_OPEN = "<elementos_apontados>"
 POINTED_CLOSE = "</elementos_apontados>"
 
@@ -130,7 +130,7 @@ def assist_tools(mode: str, scheduled: bool = False, watch: bool = False, ecosys
 
 def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = False, watch: str = "",
                   last_seen: str = "", ecosystem: bool = False, batch_row: bool = False,
-                  watch_keep: bool = False) -> str:
+                  watch_keep: bool = False, site_notes: Optional[List[str]] = None) -> str:
     """
     System instructions of the assistant.
 
@@ -175,6 +175,7 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
         *extra_prompt(ecosystem, bool(watch)),
         *(more_prompt(mode, scheduled or batch_row) if not watch else []),
         *([batch_row_prompt()] if batch_row else []),
+        *notes_prompt(clean_notes(site_notes or [])),
         *(["ESTA É UMA EXECUÇÃO PROGRAMADA: a pessoa aprovou esta tarefa antes e não está olhando agora. Faça só o que "
            "a tarefa diz, sem perguntar nada a ela. Se algo impedir (página diferente do esperado, login pedido, "
            "pessoa ou item não encontrado, ação recusada), não improvise: pare e explique no 'reply' o que "
@@ -286,7 +287,8 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
                       secret: Callable[[str], str], client: Optional[httpx.AsyncClient] = None,
                       model_url: str = "", model_token: str = "", now: str = "",
                       scheduled: bool = False, watch: str = "", last_seen: str = "",
-                      ecosystem: bool = False, batch_row: bool = False, watch_keep: bool = False) -> Dict[str, Any]:
+                      ecosystem: bool = False, batch_row: bool = False, watch_keep: bool = False,
+                      site_notes: Optional[List[str]] = None) -> Dict[str, Any]:
     """
     Ask the model for its next move in the conversation.
 
@@ -315,7 +317,7 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
             ecosystem = False  # a task's authorization does not reach the other systems; a row only does its task
         reply = await adapter.complete(
             assist_prompt(mode, page_url, now, scheduled, watch, last_seen, ecosystem, batch_row and not watch,
-                          watch_keep),
+                          watch_keep, site_notes),
             history, assist_tools(mode, scheduled, bool(watch), ecosystem, batch_row and not watch))
     except NavError as exc:
         return {"ok": False, "error": exc.as_dict()}

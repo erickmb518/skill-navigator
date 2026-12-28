@@ -55,9 +55,12 @@ class OpenAIProvider(Provider):
         if message.role == "tool":
             out_tool: List[Dict[str, Any]] = [{"role": "tool", "tool_call_id": r.id, "content": r.content}
                                               for r in message.results]
-            images = [{"type": "image_url", "image_url": {"url": f"data:{r.mime};base64,{r.image}"}}
+            images = [{"type": "file", "file": {"filename": "documento.pdf",
+                                                 "file_data": f"data:{r.mime};base64,{r.image}"}}
+                      if r.mime == "application/pdf" else
+                      {"type": "image_url", "image_url": {"url": f"data:{r.mime};base64,{r.image}"}}
                       for r in message.results if r.image]  # a tool message cannot carry an image in Chat Completions
             if images:
-                out_tool.append({"role": "user", "content": [{"type": "text", "text": "Imagem da tela pedida."}] + images})
+                out_tool.append({"role": "user", "content": [{"type": "text", "text": "Imagem ou documento pedido."}] + images})
             return out_tool
         return [{"role": "user", "content": message.text}]

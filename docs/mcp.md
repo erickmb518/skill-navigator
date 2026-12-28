@@ -65,6 +65,7 @@ nunca chega ao navegador.
 | `watch` | texto | Conferência de uma vigia: a condição que a pessoa quer ver acontecer. Força só leitura (`ask`, `scheduled`) e troca `reply` por `watch_result`. |
 | `last_seen` | texto | O que a conferência anterior da vigia viu (até 300 caracteres). |
 | `ecosystem` | booleano | A extensão alcança os outros sistemas da nexNation: dá `ecosystem_tools` e `ecosystem_read` (ignorado em execução programada e em linha de lote). |
+| `site_notes` | lista | Dicas que o próprio assistente guardou sobre o site da aba (até 20, de até 200 caracteres), mostradas ao modelo como pistas em `<dicas_do_site>`. |
 | `batch_row` | booleano | Uma linha de um lote aprovado: modo `act`, sem perguntas, ferramentas de ação mais `see_screen`, e a vez termina com `row_result` (`ok`, `note`). |
 | `watch_keep` | booleano | Conferência de uma vigia que continua depois de avisar: `met` só para o que é novo desde `last_seen`. |
 
@@ -82,7 +83,9 @@ abas sem agir nelas, e `see_screen` (`why`), a foto da aba da conversa. No modo 
 `{Coluna}`, `summary`, `source` = `attached`, `table` ou `text`, `csv`, `start_url`): quem lê a planilha, pede as
 aprovações, roda cada linha (`batch_row`) e monta o relatório é a extensão. Também no `act`, `repeat_task` (`task`, `stop_when`,
 `summary`, `every_seconds` de 30 a 3600, `max_times` até 30) repete uma ação até a condição acontecer. Cada tentativa
-é um turno `batch_row`, e cada conferência é um turno com `watch`. Só a foto mais recente vai ao modelo.
+é um turno `batch_row`, e cada conferência é um turno com `watch`. Com a pessoa no painel, há também `shortcut_save`
+(`name`, `text` com `{Campo}`, `mode`), `site_note_save` (`note`, `replace`) e `attachment_view` (a foto ou o PDF
+anexado, que volta como `image` com `mime` `image/*` ou `application/pdf`). Só a foto mais recente vai ao modelo.
 
 O texto das páginas é emoldurado como conteúdo de terceiros pelo próprio plugin, e só as duas leituras mais recentes
 vão inteiras ao modelo. Resposta: `{"ok": true, "text", "tool_calls": [{id, name, args}], "raw", "usage": {provider,
