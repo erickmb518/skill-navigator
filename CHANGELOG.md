@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 0.9.7 (2026-12-28)
+
+- **Novo:** ferramentas do assistente da extensão 0.9.7:
+  - `tabs_list` e `tab_read` leem outras abas, só para ler: comparar páginas ou trazer um cadastro;
+  - `see_screen` manda a foto da tela à IA. A imagem vai em `inlineData` para o Gemini e para a IA do nexStudio, em
+    bloco de imagem para o Claude e em mensagem com `image_url` para a OpenAI. Só a foto mais recente fica no
+    histórico;
+  - `batch_start` repete uma tarefa por linha de planilha, só no modo Agir. Cada linha é um turno com
+    `batch_row=true`, que age sem perguntar e termina com `row_result`.
+- **Novo:** a vigia aceita `keep`: continua depois de avisar. A conferência com `watch_keep=true` avisa só o que é
+  novo desde a anterior.
+
 ## 0.9.6 (2026-12-28)
 
 - **Correção:** a vigia "me avise quando o Truco responder" não contava a resposta que chegou no mesmo minuto da

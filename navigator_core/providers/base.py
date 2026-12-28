@@ -39,12 +39,15 @@ class ToolCall:
 
 @dataclass
 class ToolResult:
-    """The answer to one tool call. ``page`` marks a page snapshot (older ones are trimmed from the history)."""
+    """The answer to one tool call. ``page`` marks a page snapshot (older ones are trimmed from the history);
+    ``image`` is a screenshot in base64 (``mime``), kept only in the latest result that has one."""
 
     id: str
     name: str
     content: str
     page: bool = False
+    image: str = ""
+    mime: str = ""
 
 
 @dataclass

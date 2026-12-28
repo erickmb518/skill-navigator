@@ -65,6 +65,8 @@ class GeminiProvider(Provider):
             parts += [{"functionCall": {"name": c.name, "args": c.args}} for c in message.tool_calls]
             return {"role": "model", "parts": parts or [{"text": ""}]}
         if message.role == "tool":
-            return {"role": "user", "parts": [
-                {"functionResponse": {"name": r.name, "response": {"content": r.content}}} for r in message.results]}
+            parts = [{"functionResponse": {"name": r.name, "response": {"content": r.content}}}
+                     for r in message.results]
+            parts += [{"inlineData": {"mimeType": r.mime, "data": r.image}} for r in message.results if r.image]
+            return {"role": "user", "parts": parts}
         return {"role": "user", "parts": [{"text": message.text}]}

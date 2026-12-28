@@ -55,7 +55,7 @@ nunca chega ao navegador.
 
 | Argumento | Tipo | O que é |
 |---|---|---|
-| `messages` | lista | Conversa neutra: `{role: "user", text, page?, refs?}` (`refs`: até 8 elementos apontados pela pessoa, `{ref, role, label, text}`, com `ref` nulo quando o elemento não está na leitura), `{role: "assistant", text, tool_calls, raw}` e `{role: "tool", results: [{id, name, content}` ou `{id, name, page}]}`. `page` é `{url, title, text, part, parts}`. |
+| `messages` | lista | Conversa neutra: `{role: "user", text, page?, refs?}` (`refs`: até 8 elementos apontados pela pessoa, `{ref, role, label, text}`, com `ref` nulo quando o elemento não está na leitura), `{role: "assistant", text, tool_calls, raw}` e `{role: "tool", results: [{id, name, content}` ou `{id, name, page}]}`; o resultado de `see_screen` traz também `image` (base64, até 4 milhões de caracteres) e `mime` (`image/jpeg`, `image/png` ou `image/webp`). `page` é `{url, title, text, part, parts}`. |
 | `provider` | texto | `gemini` (padrão), `openai` ou `anthropic`. |
 | `model` | texto | Modelo (vazio usa o padrão do fornecedor). |
 | `mode` | texto | `ask` (só lê) ou `act` (também clica, escreve, escolhe e aperta teclas). |
@@ -64,7 +64,9 @@ nunca chega ao navegador.
 | `scheduled` | booleano | Execução de uma tarefa programada e aprovada antes: ninguém olhando, sem `schedule_task` nem `watch_page`. |
 | `watch` | texto | Conferência de uma vigia: a condição que a pessoa quer ver acontecer. Força só leitura (`ask`, `scheduled`) e troca `reply` por `watch_result`. |
 | `last_seen` | texto | O que a conferência anterior da vigia viu (até 300 caracteres). |
-| `ecosystem` | booleano | A extensão alcança os outros sistemas da nexNation: dá `ecosystem_tools` e `ecosystem_read` (ignorado em execução programada). |
+| `ecosystem` | booleano | A extensão alcança os outros sistemas da nexNation: dá `ecosystem_tools` e `ecosystem_read` (ignorado em execução programada e em linha de lote). |
+| `batch_row` | booleano | Uma linha de um lote aprovado: modo `act`, sem perguntas, ferramentas de ação mais `see_screen`, e a vez termina com `row_result` (`ok`, `note`). |
+| `watch_keep` | booleano | Conferência de uma vigia que continua depois de avisar: `met` só para o que é novo desde `last_seen`. |
 
 No modo `act` (fora de execução programada) o modelo tem também `schedule_task` (`task`, `summary`, `at` local
 `AAAA-MM-DDTHH:MM`, `repeat` = `none`, `daily`, `weekdays` ou `weekly`, `url`): quem guarda, pede a aprovação e roda
@@ -73,7 +75,12 @@ a tarefa na hora é a extensão.
 Fora de execução programada, nos dois modos, o modelo tem `watch_page` (`condition`, `summary`, `every_minutes` = 5,
 15, 30, 60 ou 180, `until` local até 7 dias, `url`, `reload`): vigiar uma página e avisar quando algo acontecer. Na
 conferência (`watch` preenchido) as ferramentas são só de leitura, sem `point_at`, e a vez termina com `watch_result`
-(`met`, `observation`, `message`).
+(`met`, `observation`, `message`). Com `keep: true` a vigia continua depois de avisar (uma fila de conversas).
+
+Com a pessoa no painel, o modelo tem também `tabs_list` (`filter`) e `tab_read` (`tab`, `part`), que leem outras
+abas sem agir nelas, e `see_screen` (`why`), a foto da aba da conversa. No modo `act` tem `batch_start` (`task` com
+`{Coluna}`, `summary`, `source` = `attached`, `table` ou `text`, `csv`, `start_url`): quem lê a planilha, pede as
+aprovações, roda cada linha (`batch_row`) e monta o relatório é a extensão. Só a foto mais recente vai ao modelo.
 
 O texto das páginas é emoldurado como conteúdo de terceiros pelo próprio plugin, e só as duas leituras mais recentes
 vão inteiras ao modelo. Resposta: `{"ok": true, "text", "tool_calls": [{id, name, args}], "raw", "usage": {provider,

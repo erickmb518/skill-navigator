@@ -58,8 +58,9 @@ def describe(call: ToolCall) -> str:
 
 
 def trimmed(messages: List[Message]) -> List[Message]:
-    """The conversation with only the latest page snapshots in full."""
+    """The conversation with only the latest page snapshots in full and only the latest screenshot."""
     seen = 0
+    image_seen = False
     out: List[Message] = []
     for message in reversed(messages):
         if message.role != "tool":
@@ -71,6 +72,11 @@ def trimmed(messages: List[Message]) -> List[Message]:
                 seen += 1
                 if seen > KEEP_PAGES:
                     result = ToolResult(result.id, result.name, OLD_PAGE)
+            if result.image:
+                if image_seen:
+                    result = ToolResult(result.id, result.name, f"{result.content} [imagem antiga omitida]",
+                                        page=result.page)
+                image_seen = True
             results.append(result)
         out.append(Message("tool", results=list(reversed(results))))
     return list(reversed(out))

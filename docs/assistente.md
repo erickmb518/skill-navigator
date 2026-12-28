@@ -50,6 +50,16 @@ em `watch_result`. A extensão notifica só quando `met` é verdadeiro (e a vigi
 primeira falha seguida. `reload` diz se a conferência abre a página numa aba escondida (preço, portal) ou lê a aba
 que a pessoa já tem aberta (WhatsApp Web).
 
+## Abas, tela e lote
+
+`tabs_list` e `tab_read` leem as abas da janela sem sair da aba da conversa (comparar preços, trazer um cadastro); os
+números dessa leitura não servem para agir. `see_screen` fotografa a aba da conversa quando ler não basta (gráfico,
+imagem, PDF). A foto vai à IA no formato de cada fornecedor, e só a mais recente fica no histórico. Em execução programada
+não há foto, porque a aba fica escondida. `batch_start` (só `act`) entrega à extensão a tarefa de uma linha com
+`{Coluna}`. A extensão mostra **Aprovar Lote?** e roda a linha 1 com as aprovações normais. Depois pergunta
+**Seguir Sozinho?**. Cada linha é uma vez com `batch_row`, que termina em `row_result`. No fim, o relatório volta ao
+modelo como resultado de `batch_start`.
+
 ## Planilhas e ecossistema
 
 `table_add` e `table_save` existem em toda vez fora da conferência de vigia: o modelo junta linhas página a página e

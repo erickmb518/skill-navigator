@@ -137,12 +137,16 @@ async def browse_assist_turn(
     last_seen: Annotated[str, Field(description="O que a conferência anterior da vigia viu.", max_length=300)] = "",
     ecosystem: Annotated[bool, Field(description="A extensão alcança os dados dos outros sistemas da nexNation "
                                                  "(ecosystem_tools e ecosystem_read).")] = False,
+    batch_row: Annotated[bool, Field(description="Uma linha de um lote aprovado pela pessoa (age e termina com "
+                                                 "row_result).")] = False,
+    watch_keep: Annotated[bool, Field(description="A vigia continua depois de avisar: avisa só o que é novo desde a "
+                                                  "conferência anterior.")] = False,
 ) -> Dict[str, Any]:
     """Próximo passo do assistente da extensão nex-navigator: chama a IA (do nexStudio ou com a chave da pessoa)."""
     call = current_call()
     return await assist_turn(provider, model, mode, page_url, messages, call.secret, model_url=call.model_url,
                              model_token=call.model_token, now=now, scheduled=scheduled, watch=watch,
-                             last_seen=last_seen, ecosystem=ecosystem)
+                             last_seen=last_seen, ecosystem=ecosystem, batch_row=batch_row, watch_keep=watch_keep)
 
 
 if __name__ == "__main__":  # pragma: no cover - local run

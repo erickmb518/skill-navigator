@@ -15,6 +15,8 @@ from navigator_core.agent.loop import trimmed
 from navigator_core.agent.prompt import PAGE_CLOSE, PAGE_OPEN
 from navigator_core.agent.tools import _SPECS, _obj
 from navigator_core.assist_extras import extra_prompt, extra_tools
+from navigator_core.assist_more import (ROW_RESULT, SEE_SCREEN, batch_row_prompt, keep_watch_prompt,
+                                          more_prompt, more_tools)
 from navigator_core.errors import NavError
 from navigator_core.providers import catalog
 from navigator_core.providers.base import Message, ToolCall, ToolResult, ToolSpec
@@ -24,6 +26,8 @@ ACT = READ + ("click", "type_text", "select_option", "press_key", "wait")
 MAX_MESSAGES = 400
 MAX_TEXT = 60_000
 MAX_POINTED = 8
+MAX_IMAGE = 4_000_000  # base64 characters of one screenshot (~3 MB)
+IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp")
 POINTED_OPEN = "<elementos_apontados>"
 POINTED_CLOSE = "</elementos_apontados>"
 
@@ -86,7 +90,10 @@ WATCH = ToolSpec(
           "url": {"type": "string", "description": "Endereço a vigiar (vazio = a página atual)."},
           "reload": {"type": "boolean", "description": "true (padrão) para página que só muda ao recarregar (preço, "
                      "portal, boleto): cada conferência abre o endereço numa aba escondida. false para página que se "
-                     "atualiza sozinha (WhatsApp Web, e-mail): a conferência lê a aba que a pessoa já tem aberta."}},
+                     "atualiza sozinha (WhatsApp Web, e-mail): a conferência lê a aba que a pessoa já tem aberta."},
+          "keep": {"type": "boolean", "description": "true para continuar vigiando depois de avisar, avisando cada "
+                   "novidade (ex.: 'me avise quando qualquer cliente desta fila responder'). false (padrão): avisa uma "
+                   "vez e termina."}},
          ["condition", "summary", "every_minutes"]))
 
 WATCH_RESULT = ToolSpec(
@@ -103,21 +110,27 @@ NAVIGATE = ToolSpec("navigate", "Abre um endereço na aba da pessoa (só http ou
                     _obj({"url": {"type": "string", "description": "Endereço completo https://..."}}, ["url"]))
 
 
-def assist_tools(mode: str, scheduled: bool = False, watch: bool = False, ecosystem: bool = False) -> List[ToolSpec]:
+def assist_tools(mode: str, scheduled: bool = False, watch: bool = False, ecosystem: bool = False,
+                 batch_row: bool = False) -> List[ToolSpec]:
     """The tools of the mode (``ask`` only reads; ``act`` also acts and schedules), ``reply`` last.
 
     A scheduled run (no person watching) cannot schedule nor watch. A check of a watch only reads (``point_at`` is
-    for a person looking) and ends with ``watch_result`` instead of ``reply``."""
+    for a person looking) and ends with ``watch_result`` instead of ``reply``. A row of a batch acts and ends with
+    ``row_result``."""
     own = {"navigate": NAVIGATE, "point_at": POINT_AT}
     if watch:
         return [own.get(name) or _SPECS[name] for name in READ if name != "point_at"] + [WATCH_RESULT]
+    if batch_row:
+        return [own.get(name) or _SPECS[name] for name in ACT if name != "point_at"] + [SEE_SCREEN, ROW_RESULT]
     names = ACT if mode == "act" else READ
     extra = ([SCHEDULE] if mode == "act" else []) + [WATCH] if not scheduled else []
-    return [own.get(name) or _SPECS[name] for name in names] + extra + extra_tools(ecosystem, False) + [REPLY]
+    return ([own.get(name) or _SPECS[name] for name in names] + extra + extra_tools(ecosystem, False)
+            + more_tools(mode, scheduled) + [REPLY])
 
 
 def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = False, watch: str = "",
-                  last_seen: str = "", ecosystem: bool = False) -> str:
+                  last_seen: str = "", ecosystem: bool = False, batch_row: bool = False,
+                  watch_keep: bool = False) -> str:
     """
     System instructions of the assistant.
 
@@ -150,7 +163,7 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
         "atual: é sobre eles que ela está falando. Use 'point_at' para mostrar um elemento a ela e cite em 'refs' do "
         "'reply' os elementos de que a resposta fala.",
         "Faça só o que a pessoa pediu, pelo caminho mais curto. Uma ferramenta por vez. Não repita uma ação que não "
-        "mudou nada. Termine sempre a sua vez com 'reply'.",
+        "mudou nada. " + ("Termine com 'row_result'." if batch_row else "Termine sempre a sua vez com 'reply'."),
         f"A aba estava em {page_url or 'endereço desconhecido'} quando a pessoa escreveu.",
         *([f"Agora: {_text(now, 80)}."] if now else []),
         *(["Para algo que a pessoa quer mais tarde, use 'schedule_task' (não espere nem diga que não consegue). "
@@ -160,6 +173,8 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
            "depois de 'Mensagem de [hora, data] Nome:', com quem a mandou: confira se a condição já aconteceu antes de "
            "vigiar e, se já aconteceu, diga isso à pessoa em vez de criar a vigia."] if not scheduled else []),
         *extra_prompt(ecosystem, bool(watch)),
+        *(more_prompt(mode, scheduled or batch_row) if not watch else []),
+        *([batch_row_prompt()] if batch_row else []),
         *(["ESTA É UMA EXECUÇÃO PROGRAMADA: a pessoa aprovou esta tarefa antes e não está olhando agora. Faça só o que "
            "a tarefa diz, sem perguntar nada a ela. Se algo impedir (página diferente do esperado, login pedido, "
            "pessoa ou item não encontrado, ação recusada), não improvise: pare e explique no 'reply' o que "
@@ -172,7 +187,8 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
            "data] Nome:': mensagem da própria pessoa nunca é resposta. A ordem é a da página, de cima para baixo: mensagem "
            "do outro lado que aparece abaixo da mensagem da pessoa é posterior a ela e conta como resposta, mesmo com o "
            "mesmo minuto (a hora só tem minutos). Diga em 'observation' a última mensagem de cada lado, com hora.",
-           f"Conferência anterior: {_text(last_seen, 300) or 'nenhuma (esta é a primeira)'}."] if watch else []),
+           f"Conferência anterior: {_text(last_seen, 300) or 'nenhuma (esta é a primeira)'}.",
+           *([keep_watch_prompt()] if watch_keep else [])] if watch else []),
     ])
 
 
@@ -240,14 +256,25 @@ def to_messages(items: List[Dict[str, Any]]) -> List[Message]:
             for r in item.get("results") or []:
                 page = r.get("page") if isinstance(r, dict) else None
                 content = page_text(page) if isinstance(page, dict) else _text(r.get("content"))
+                image, mime = _image(r)
                 results.append(ToolResult(_text(r.get("id"), 200), _text(r.get("name"), 64), content,
-                                          page=isinstance(page, dict)))
+                                          page=isinstance(page, dict), image=image, mime=mime))
             out.append(Message("tool", results=results))
         else:
             raise _bad(f"papel de mensagem desconhecido: {role!r}")
     if out[0].role != "user":
         raise _bad("a conversa precisa começar por uma mensagem da pessoa")
     return out
+
+
+def _image(result: Any) -> tuple:
+    """The screenshot of a ``see_screen`` result (base64, type), or empty when there is none or it is not an image."""
+    if not isinstance(result, dict) or not isinstance(result.get("image"), str) or not result["image"]:
+        return "", ""
+    mime = str(result.get("mime") or "image/jpeg")
+    if mime not in IMAGE_TYPES or len(result["image"]) > MAX_IMAGE:
+        raise _bad("a imagem da tela veio num tipo ou tamanho que não é aceito")
+    return result["image"], mime
 
 
 def _bad(why: str) -> NavError:
@@ -259,7 +286,7 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
                       secret: Callable[[str], str], client: Optional[httpx.AsyncClient] = None,
                       model_url: str = "", model_token: str = "", now: str = "",
                       scheduled: bool = False, watch: str = "", last_seen: str = "",
-                      ecosystem: bool = False) -> Dict[str, Any]:
+                      ecosystem: bool = False, batch_row: bool = False, watch_keep: bool = False) -> Dict[str, Any]:
     """
     Ask the model for its next move in the conversation.
 
@@ -282,10 +309,14 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
             adapter = catalog.build(provider, model, secret, client)
         if watch:
             mode, scheduled = "ask", True
-        if scheduled:
-            ecosystem = False  # a task's authorization does not reach the other systems
-        reply = await adapter.complete(assist_prompt(mode, page_url, now, scheduled, watch, last_seen, ecosystem),
-                                       history, assist_tools(mode, scheduled, bool(watch), ecosystem))
+        if batch_row and not watch:
+            mode = "act"
+        if scheduled or batch_row:
+            ecosystem = False  # a task's authorization does not reach the other systems; a row only does its task
+        reply = await adapter.complete(
+            assist_prompt(mode, page_url, now, scheduled, watch, last_seen, ecosystem, batch_row and not watch,
+                          watch_keep),
+            history, assist_tools(mode, scheduled, bool(watch), ecosystem, batch_row and not watch))
     except NavError as exc:
         return {"ok": False, "error": exc.as_dict()}
     return {"ok": True, "text": reply.text,
