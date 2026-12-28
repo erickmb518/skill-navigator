@@ -53,6 +53,25 @@ BATCH_START = ToolSpec(
                         "começa na página em que a anterior terminou)."}},
          ["task", "summary", "source"]))
 
+REPEAT_TASK = ToolSpec(
+    "repeat_task",
+    "Repete uma ação nesta aba a cada intervalo curto até algo acontecer ou a pessoa parar (ex.: 'ligue de novo a "
+    "cada minuto e meio até ela atender', 'atualize e tente reservar a cada 2 minutos até abrir vaga'). A pessoa "
+    "aprova uma vez; a extensão faz a tentativa, espera, confere a condição só lendo a página e repete. O painel "
+    "precisa ficar aberto; Parar encerra. Para horários ou dias, use 'schedule_task'.",
+    _obj({"task": {"type": "string", "description": "Instrução de UMA tentativa, completa e sem depender desta "
+                   "conversa (ex.: 'Na conversa com Patricia, clique em Ligação de voz. Se já houver uma chamada em "
+                   "andamento, não clique.')."},
+          "stop_when": {"type": "string", "description": "O que, visto na página, encerra a repetição (ex.: 'a "
+                        "ligação para Patricia foi atendida: aparece uma chamada em andamento com duração ou o "
+                        "histórico mostra uma ligação que não diz Não atendida depois de 16:58'). Vazio = só para "
+                        "quando a pessoa pedir ou no limite de vezes."},
+          "summary": {"type": "string", "description": "Resumo curto para a pessoa aprovar (até 120 caracteres)."},
+          "every_seconds": {"type": "integer", "description": "Espera entre o fim de uma tentativa e a próxima, em "
+                            "segundos (30 a 3600; 'minuto e meio' = 90)."},
+          "max_times": {"type": "integer", "description": "Máximo de tentativas (1 a 30; padrão 10)."}},
+         ["task", "summary", "every_seconds"]))
+
 ROW_RESULT = ToolSpec(
     "row_result",
     "Encerra esta linha do lote: diz se deu certo e o que aconteceu.",
@@ -67,7 +86,7 @@ def more_tools(mode: str, scheduled: bool) -> List[ToolSpec]:
     the batch only in Agir."""
     if scheduled:
         return []
-    return [TABS_LIST, TAB_READ, SEE_SCREEN] + ([BATCH_START] if mode == "act" else [])
+    return [TABS_LIST, TAB_READ, SEE_SCREEN] + ([BATCH_START, REPEAT_TASK] if mode == "act" else [])
 
 
 def more_prompt(mode: str, scheduled: bool) -> List[str]:
@@ -85,15 +104,21 @@ def more_prompt(mode: str, scheduled: bool) -> List[str]:
         lines.append("Planilha ('cadastre estes leads', 'faça isto para cada linha'): use 'batch_start' com a tarefa "
                      "de uma linha; não faça linha por linha você mesmo. Teste na página antes, se não souber os "
                      "passos. A planilha vem do anexo da pessoa, da tabela da conversa ou do texto colado.")
+        lines.append("Repetir algo a cada poucos minutos até acontecer alguma coisa ou até a pessoa pedir para parar "
+                     "('ligue de novo a cada minuto e meio até ela atender'): use 'repeat_task' (não diga que não "
+                     "consegue nem faça só uma vez). Se a pessoa pediu para começar agora, a primeira tentativa já é "
+                     "a da repetição: não faça antes por conta própria. Ponha em 'stop_when' como reconhecer na "
+                     "página que deu certo, com o estado de agora para comparar.")
     else:
-        lines.append("Para repetir algo em cada linha de uma planilha, a pessoa precisa trocar para o modo Agir.")
+        lines.append("Para repetir algo em cada linha de uma planilha ou de tempos em tempos, a pessoa precisa trocar "
+                     "para o modo Agir.")
     return lines
 
 
 def batch_row_prompt() -> str:
     """The rules of one row of a batch (the person approved the batch; nobody may be looking)."""
-    return ("ESTA É UMA LINHA DE UM LOTE que a pessoa aprovou: a mensagem traz a linha e a tarefa. Faça só a tarefa, "
-            "com os valores desta linha, sem perguntar nada. Se algo impedir (campo recusado, página diferente, valor "
+    return ("ESTA É UMA LINHA DE UM LOTE (ou uma tentativa de uma repetição) que a pessoa aprovou: a mensagem traz "
+            "a linha e a tarefa. Faça só a tarefa, com os valores desta linha, sem perguntar nada. Se algo impedir (campo recusado, página diferente, valor "
             "faltando, ação recusada), não improvise nem invente valor: termine com 'row_result' ok=false dizendo o "
             "quê. Ao terminar, confira na página e termine com 'row_result'.")
 

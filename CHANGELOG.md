@@ -1,5 +1,12 @@
 # Histórico de versões
 
+## 0.9.8 (2026-12-28)
+
+- **Correção:** "ligue de novo a cada minuto e meio até ela atender" recebia "não é possível". O modelo agora tem
+  `repeat_task` no modo Agir, com estes campos: `task`, `stop_when`, `summary`, `every_seconds` (de 30 a 3600) e
+  `max_times` (até 30). Cada tentativa é um turno `batch_row`, e cada conferência é um turno de vigia. Quem repete é a
+  extensão 0.9.8.
+
 ## 0.9.7 (2026-12-28)
 
 - **Novo:** ferramentas do assistente da extensão 0.9.7:

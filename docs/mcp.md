@@ -80,7 +80,9 @@ conferência (`watch` preenchido) as ferramentas são só de leitura, sem `point
 Com a pessoa no painel, o modelo tem também `tabs_list` (`filter`) e `tab_read` (`tab`, `part`), que leem outras
 abas sem agir nelas, e `see_screen` (`why`), a foto da aba da conversa. No modo `act` tem `batch_start` (`task` com
 `{Coluna}`, `summary`, `source` = `attached`, `table` ou `text`, `csv`, `start_url`): quem lê a planilha, pede as
-aprovações, roda cada linha (`batch_row`) e monta o relatório é a extensão. Só a foto mais recente vai ao modelo.
+aprovações, roda cada linha (`batch_row`) e monta o relatório é a extensão. Também no `act`, `repeat_task` (`task`, `stop_when`,
+`summary`, `every_seconds` de 30 a 3600, `max_times` até 30) repete uma ação até a condição acontecer. Cada tentativa
+é um turno `batch_row`, e cada conferência é um turno com `watch`. Só a foto mais recente vai ao modelo.
 
 O texto das páginas é emoldurado como conteúdo de terceiros pelo próprio plugin, e só as duas leituras mais recentes
 vão inteiras ao modelo. Resposta: `{"ok": true, "text", "tool_calls": [{id, name, args}], "raw", "usage": {provider,

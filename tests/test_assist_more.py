@@ -26,7 +26,8 @@ def _shot(call_id: str, image: str = "QUJD") -> list:
 def test_tabs_and_screen_with_a_person_and_the_batch_only_when_acting():
     ask, act = names(assist_tools("ask")), names(assist_tools("act"))
     assert {"tabs_list", "tab_read", "see_screen"} <= set(ask) and "batch_start" not in ask
-    assert "batch_start" in act and act[-1] == "reply"
+    assert {"batch_start", "repeat_task"} <= set(act) and act[-1] == "reply" and "repeat_task" not in ask
+    assert "repeat_task" in assist_prompt("act", "")
     scheduled = names(assist_tools("act", scheduled=True))
     assert not {"see_screen", "tabs_list", "batch_start"} & set(scheduled)
     assert "see_screen" not in names(assist_tools("ask", True, True))  # a watch check only reads text
