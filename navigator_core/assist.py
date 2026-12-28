@@ -75,7 +75,8 @@ WATCH = ToolSpec(
                         "sem depender desta conversa, com os valores de agora quando houver (ex.: 'O preço do voo "
                         "GRU-REC de 10/01 ficar abaixo de R$ 812,00, o preço de agora'). Para resposta numa conversa, diga quem precisa "
                         "responder e a última mensagem de cada lado agora (ex.: 'Chegar mensagem de Truco depois da "
-                        "minha \"Oi\" das 21:33; a última dele agora é \"Tudo bem?\" das 20:10')."},
+                        "minha \"Oi\" das 21:33 (abaixo dela na conversa, mesmo no mesmo minuto); a última dele agora é "
+                        "\"Tudo bem?\" das 20:10')."},
           "summary": {"type": "string", "description": "Resumo curto para a pessoa aprovar (até 120 caracteres)."},
           "every_minutes": {"type": "string", "enum": [str(m) for m in WATCH_EVERY],  # Gemini: enum só de texto
                             "description": "De quanto em quanto tempo conferir. Prefira 15 ou mais: cada conferência "
@@ -168,8 +169,9 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
            "clicar nem escrever, e termine com 'watch_result': met=true só se a página mostra que a condição "
            "aconteceu; em dúvida, met=false. Página com login pedido, erro ou conteúdo diferente do esperado: "
            "met=false, dizendo isso em 'observation'. Em conversa, quem mandou cada mensagem vem em 'Mensagem de [hora, "
-           "data] Nome:': mensagem da própria pessoa nunca é resposta; diga em 'observation' a última mensagem de cada "
-           "lado, com hora.",
+           "data] Nome:': mensagem da própria pessoa nunca é resposta. A ordem é a da página, de cima para baixo: mensagem "
+           "do outro lado que aparece abaixo da mensagem da pessoa é posterior a ela e conta como resposta, mesmo com o "
+           "mesmo minuto (a hora só tem minutos). Diga em 'observation' a última mensagem de cada lado, com hora.",
            f"Conferência anterior: {_text(last_seen, 300) or 'nenhuma (esta é a primeira)'}."] if watch else []),
     ])
 

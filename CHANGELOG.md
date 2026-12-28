@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.9.6 (2026-12-28)
+
+- **Correção:** a vigia "me avise quando o Truco responder" não contava a resposta que chegou no mesmo minuto da
+  mensagem da pessoa (a conversa mostra só hora e minuto). Agora vale a ordem da conversa: mensagem do outro lado
+  abaixo da mensagem da pessoa é resposta, mesmo no mesmo minuto. A condição criada já diz isso.
+
 ## 0.9.5 (2026-12-28)
 
 - Acompanha a extensão 0.9.5: a vigia de página que se atualiza sozinha (WhatsApp Web) confere pela primeira vez
