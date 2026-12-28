@@ -15,8 +15,8 @@ from navigator_core.agent.loop import trimmed
 from navigator_core.agent.prompt import PAGE_CLOSE, PAGE_OPEN
 from navigator_core.agent.tools import _SPECS, _obj
 from navigator_core.assist_extras import extra_prompt, extra_tools
-from navigator_core.assist_more import (ROW_RESULT, SEE_SCREEN, batch_row_prompt, clean_notes, keep_watch_prompt,
-                                          more_prompt, more_tools, notes_prompt)
+from navigator_core.assist_more import (ROW_RESULT, SEE_SCREEN, batch_row_prompt, clean_notes, digest_prompt,
+                                          keep_watch_prompt, more_prompt, more_tools, notes_prompt)
 from navigator_core.errors import NavError
 from navigator_core.providers import catalog
 from navigator_core.providers.base import Message, ToolCall, ToolResult, ToolSpec
@@ -93,7 +93,11 @@ WATCH = ToolSpec(
                      "atualiza sozinha (WhatsApp Web, e-mail): a conferência lê a aba que a pessoa já tem aberta."},
           "keep": {"type": "boolean", "description": "true para continuar vigiando depois de avisar, avisando cada "
                    "novidade (ex.: 'me avise quando qualquer cliente desta fila responder'). false (padrão): avisa uma "
-                   "vez e termina."}},
+                   "vez e termina."},
+          "then_do": {"type": "string", "description": "Só no modo Agir: o que fazer sozinho quando a condição "
+                      "acontecer, aprovado junto com a vigia (ex.: 'Clique em Reservar no primeiro horário livre e "
+                      "confirme'; 'Mande para o Truco: Segue a proposta...'). Completo e sem depender desta conversa. "
+                      "Vazio = só avisar."}},
          ["condition", "summary", "every_minutes"]))
 
 WATCH_RESULT = ToolSpec(
@@ -130,7 +134,7 @@ def assist_tools(mode: str, scheduled: bool = False, watch: bool = False, ecosys
 
 def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = False, watch: str = "",
                   last_seen: str = "", ecosystem: bool = False, batch_row: bool = False,
-                  watch_keep: bool = False, site_notes: Optional[List[str]] = None) -> str:
+                  watch_keep: bool = False, site_notes: Optional[List[str]] = None, digest: bool = False) -> str:
     """
     System instructions of the assistant.
 
@@ -171,7 +175,11 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
         *(["Para 'me avise quando...', use 'watch_page' (em qualquer modo): leia a página antes e ponha na condição "
            "o valor de agora quando ela compara (preço, quantidade, última mensagem). Em conversa, cada mensagem vem "
            "depois de 'Mensagem de [hora, data] Nome:', com quem a mandou: confira se a condição já aconteceu antes de "
-           "vigiar e, se já aconteceu, diga isso à pessoa em vez de criar a vigia."] if not scheduled else []),
+           "vigiar e, se já aconteceu, diga isso à pessoa em vez de criar a vigia.",
+           "Para 'quando acontecer X, faça Y' ('quando abrir vaga, reserve'; 'quando o cliente responder, mande a "
+           "proposta'), use 'watch_page' com 'then_do' = Y (só no modo Agir; no Perguntar, explique que precisa do "
+           "Agir). Y roda sozinho, sem perguntar de novo: escreva exatamente o que fazer, com o texto da mensagem "
+           "quando houver."] if not scheduled else []),
         *extra_prompt(ecosystem, bool(watch)),
         *(more_prompt(mode, scheduled or batch_row) if not watch else []),
         *([batch_row_prompt()] if batch_row else []),
@@ -180,6 +188,7 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
            "a tarefa diz, sem perguntar nada a ela. Se algo impedir (página diferente do esperado, login pedido, "
            "pessoa ou item não encontrado, ação recusada), não improvise: pare e explique no 'reply' o que "
            "aconteceu. Termine com 'reply' resumindo o que foi feito."] if scheduled and not watch else []),
+        *([digest_prompt()] if digest and not watch else []),
         *([f"ESTA É UMA CONFERÊNCIA DE VIGIA: a pessoa pediu para ser avisada quando isto acontecer: "
            f"\"{_text(watch, 1000)}\". Ninguém está olhando. Leia a página (role ou procure texto, se precisar), sem "
            "clicar nem escrever, e termine com 'watch_result': met=true só se a página mostra que a condição "
@@ -288,7 +297,7 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
                       model_url: str = "", model_token: str = "", now: str = "",
                       scheduled: bool = False, watch: str = "", last_seen: str = "",
                       ecosystem: bool = False, batch_row: bool = False, watch_keep: bool = False,
-                      site_notes: Optional[List[str]] = None) -> Dict[str, Any]:
+                      site_notes: Optional[List[str]] = None, digest: bool = False) -> Dict[str, Any]:
     """
     Ask the model for its next move in the conversation.
 
@@ -311,13 +320,15 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
             adapter = catalog.build(provider, model, secret, client)
         if watch:
             mode, scheduled = "ask", True
+        if digest:
+            mode, scheduled, batch_row = "ask", True, False  # a site of a digest only reads
         if batch_row and not watch:
             mode = "act"
         if scheduled or batch_row:
             ecosystem = False  # a task's authorization does not reach the other systems; a row only does its task
         reply = await adapter.complete(
             assist_prompt(mode, page_url, now, scheduled, watch, last_seen, ecosystem, batch_row and not watch,
-                          watch_keep, site_notes),
+                          watch_keep, site_notes, digest),
             history, assist_tools(mode, scheduled, bool(watch), ecosystem, batch_row and not watch))
     except NavError as exc:
         return {"ok": False, "error": exc.as_dict()}

@@ -66,6 +66,7 @@ nunca chega ao navegador.
 | `last_seen` | texto | O que a conferência anterior da vigia viu (até 300 caracteres). |
 | `ecosystem` | booleano | A extensão alcança os outros sistemas da nexNation: dá `ecosystem_tools` e `ecosystem_read` (ignorado em execução programada e em linha de lote). |
 | `site_notes` | lista | Dicas que o próprio assistente guardou sobre o site da aba (até 20, de até 200 caracteres), mostradas ao modelo como pistas em `<dicas_do_site>`. |
+| `digest` | booleano | Um site de um resumo programado: só lê e responde no `reply` em até 2 linhas (força `ask` e `scheduled`). |
 | `batch_row` | booleano | Uma linha de um lote aprovado: modo `act`, sem perguntas, ferramentas de ação mais `see_screen`, e a vez termina com `row_result` (`ok`, `note`). |
 | `watch_keep` | booleano | Conferência de uma vigia que continua depois de avisar: `met` só para o que é novo desde `last_seen`. |
 
@@ -76,7 +77,7 @@ a tarefa na hora é a extensão.
 Fora de execução programada, nos dois modos, o modelo tem `watch_page` (`condition`, `summary`, `every_minutes` = 5,
 15, 30, 60 ou 180, `until` local até 7 dias, `url`, `reload`): vigiar uma página e avisar quando algo acontecer. Na
 conferência (`watch` preenchido) as ferramentas são só de leitura, sem `point_at`, e a vez termina com `watch_result`
-(`met`, `observation`, `message`). Com `keep: true` a vigia continua depois de avisar (uma fila de conversas).
+(`met`, `observation`, `message`). Com `then_do` (só no modo `act`) a extensão faz a ação aprovada quando `met`. Com `keep: true` a vigia continua depois de avisar (uma fila de conversas).
 
 Com a pessoa no painel, o modelo tem também `tabs_list` (`filter`) e `tab_read` (`tab`, `part`), que leem outras
 abas sem agir nelas, e `see_screen` (`why`), a foto da aba da conversa. No modo `act` tem `batch_start` (`task` com
@@ -84,7 +85,7 @@ abas sem agir nelas, e `see_screen` (`why`), a foto da aba da conversa. No modo 
 aprovações, roda cada linha (`batch_row`) e monta o relatório é a extensão. Também no `act`, `repeat_task` (`task`, `stop_when`,
 `summary`, `every_seconds` de 30 a 3600, `max_times` até 30) repete uma ação até a condição acontecer. Cada tentativa
 é um turno `batch_row`, e cada conferência é um turno com `watch`. Com a pessoa no painel, há também `shortcut_save`
-(`name`, `text` com `{Campo}`, `mode`), `site_note_save` (`note`, `replace`) e `attachment_view` (a foto ou o PDF
+(`name`, `text` com `{Campo}`, `mode`), `site_note_save` (`note`, `replace`), `schedule_digest` (`summary`, `focus`, `sites`, `at`, `repeat`) e `attachment_view` (a foto ou o PDF
 anexado, que volta como `image` com `mime` `image/*` ou `application/pdf`). Só a foto mais recente vai ao modelo.
 
 O texto das páginas é emoldurado como conteúdo de terceiros pelo próprio plugin, e só as duas leituras mais recentes

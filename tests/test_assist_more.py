@@ -123,3 +123,35 @@ def test_a_pdf_attachment_reaches_each_provider_as_a_document():
     assert GeminiProvider._content(tool)["parts"][-1]["inlineData"]["mimeType"] == "application/pdf"
     assert AnthropicProvider._message(tool)["content"][0]["content"][1]["type"] == "document"
     assert OpenAIProvider._messages(tool)[1]["content"][1]["file"]["file_data"].startswith("data:application/pdf;base64,")
+
+
+def test_watch_that_acts_and_scheduled_digest():
+    watch_page = next(t for t in assist_tools("act") if t.name == "watch_page")
+    assert "then_do" in watch_page.parameters["properties"]
+    assert "then_do" in assist_prompt("act", "") and "schedule_digest" in assist_prompt("ask", "")
+    assert "schedule_digest" in names(assist_tools("ask")) and "schedule_digest" not in names(assist_tools("act", True))
+    prompt = assist_prompt("ask", "https://portal.test/", scheduled=True, digest=True)
+    assert "RESUMO PROGRAMADO" in prompt and "Nada novo" in prompt
+
+
+def test_a_digest_turn_only_reads(monkeypatch):
+    seen = {}
+
+    class Adapter:
+        model = "m"
+
+        async def complete(self, prompt, history, tools):
+            seen["tools"], seen["prompt"] = names(tools), prompt
+
+            class Reply:
+                text, raw, prompt_tokens, completion_tokens = "", None, 1, 1
+                tool_calls = [ToolCall("c1", "reply", {"answer": "2 boletos vencem amanhã"})]
+            return Reply()
+
+    import navigator_core.assist as assist
+
+    monkeypatch.setattr(assist.catalog, "build_platform", lambda *a, **k: Adapter())
+    out = asyncio.run(assist_turn("nexstudio", "", "act", "https://portal.test/", [{"role": "user", "text": "Resumo"}],
+                                  lambda _: "", digest=True))
+    assert out["ok"] and "click" not in seen["tools"] and "schedule_task" not in seen["tools"]
+    assert "RESUMO PROGRAMADO" in seen["prompt"]

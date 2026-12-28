@@ -1,5 +1,13 @@
 # Histórico de versões
 
+## 0.10.0 (2026-12-28)
+
+- **Novo:** `watch_page` aceita `then_do`, a ação aprovada junto com a vigia e feita sozinha quando a condição
+  acontece. Só vale no modo Agir; quem confere é a extensão.
+- **Novo:** `schedule_digest` (`summary`, `focus`, `sites` de 1 a 6, `at`, `repeat`) programa um resumo de vários
+  sites. Cada site é um turno com `digest=true`, que só lê e responde em até 2 linhas.
+- Acompanha a extensão 0.10.0, que traz também a conversa por voz contínua.
+
 ## 0.9.9 (2026-12-28)
 
 - **Novo:** ferramentas para a extensão 0.9.9:

@@ -144,13 +144,15 @@ async def browse_assist_turn(
     site_notes: Annotated[List[str], Field(description="Dicas guardadas sobre o site da aba (até 20, de até 200 "
                                                        "caracteres), escritas pelo próprio assistente antes.",
                                            max_length=20)] = [],  # noqa: B006 - pydantic copies the default
+    digest: Annotated[bool, Field(description="Um site de um resumo programado: só lê e responde em até 2 linhas.")]
+    = False,
 ) -> Dict[str, Any]:
     """Próximo passo do assistente da extensão nex-navigator: chama a IA (do nexStudio ou com a chave da pessoa)."""
     call = current_call()
     return await assist_turn(provider, model, mode, page_url, messages, call.secret, model_url=call.model_url,
                              model_token=call.model_token, now=now, scheduled=scheduled, watch=watch,
                              last_seen=last_seen, ecosystem=ecosystem, batch_row=batch_row, watch_keep=watch_keep,
-                             site_notes=site_notes)
+                             site_notes=site_notes, digest=digest)
 
 
 if __name__ == "__main__":  # pragma: no cover - local run
