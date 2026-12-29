@@ -79,7 +79,10 @@ def test_only_the_latest_screenshot_is_kept_and_each_provider_gets_it():
     assert images == ["", "QUJD"]
     tool = history[-1]
     gemini = GeminiProvider._content(tool)["parts"]
-    assert gemini[-1] == {"inlineData": {"mimeType": "image/jpeg", "data": "QUJD"}}
+    assert len(gemini) == 1  # no loose image after the function response (Gemini 3 refuses it)
+    assert gemini[0]["functionResponse"]["parts"] == [{"inlineData": {"mimeType": "image/jpeg", "data": "QUJD"}}]
+    from google.genai import types  # the platform validates the turn like this before calling the model
+    assert types.Content.model_validate(GeminiProvider._content(tool)).parts[0].function_response.parts
     claude = AnthropicProvider._message(tool)["content"][0]["content"]
     assert claude[1]["source"]["data"] == "QUJD"
     openai = OpenAIProvider._messages(tool)
@@ -120,7 +123,7 @@ def test_a_pdf_attachment_reaches_each_provider_as_a_document():
     shot = _shot("a", "UERG")
     shot[1]["results"][0]["mime"] = "application/pdf"
     tool = to_messages([{"role": "user", "text": "Preencha"}] + shot)[-1]
-    assert GeminiProvider._content(tool)["parts"][-1]["inlineData"]["mimeType"] == "application/pdf"
+    assert GeminiProvider._content(tool)["parts"][0]["functionResponse"]["parts"][0]["inlineData"]["mimeType"] == "application/pdf"
     assert AnthropicProvider._message(tool)["content"][0]["content"][1]["type"] == "document"
     assert OpenAIProvider._messages(tool)[1]["content"][1]["file"]["file_data"].startswith("data:application/pdf;base64,")
 

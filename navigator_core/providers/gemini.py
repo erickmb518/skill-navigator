@@ -65,8 +65,13 @@ class GeminiProvider(Provider):
             parts += [{"functionCall": {"name": c.name, "args": c.args}} for c in message.tool_calls]
             return {"role": "model", "parts": parts or [{"text": ""}]}
         if message.role == "tool":
-            parts = [{"functionResponse": {"name": r.name, "response": {"content": r.content}}}
-                     for r in message.results]
-            parts += [{"inlineData": {"mimeType": r.mime, "data": r.image}} for r in message.results if r.image]
+            # A screenshot or PDF goes inside its own functionResponse ("parts"): Gemini 3 refuses a function
+            # response turn followed by loose inlineData ("Requests ending with a model turn are not supported").
+            parts = []
+            for r in message.results:
+                response: Dict[str, Any] = {"name": r.name, "response": {"content": r.content}}
+                if r.image:
+                    response["parts"] = [{"inlineData": {"mimeType": r.mime, "data": r.image}}]
+                parts.append({"functionResponse": response})
             return {"role": "user", "parts": parts}
         return {"role": "user", "parts": [{"text": message.text}]}

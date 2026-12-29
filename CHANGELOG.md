@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.10.1 (2026-12-29)
+
+- Corrigido: a foto da tela ou o PDF agora vai dentro do próprio `functionResponse` (`parts`). O Gemini 3 recusava a
+  imagem solta depois da resposta da ferramenta ("Requests ending with a model turn are not supported"), e isso
+  afetava a IA do nexStudio e o fornecedor Gemini.
+
 ## 0.10.0 (2026-12-28)
 
 - **Novo:** `watch_page` aceita `then_do`, a ação aprovada junto com a vigia e feita sozinha quando a condição
