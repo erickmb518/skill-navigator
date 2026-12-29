@@ -174,7 +174,9 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
            "Calcule 'at' a partir de 'Agora'."] if mode == "act" and not scheduled else []),
         *(["Para 'me avise quando...', use 'watch_page' (em qualquer modo): leia a página antes e ponha na condição "
            "o valor de agora quando ela compara (preço, quantidade, última mensagem). Em conversa, cada mensagem vem "
-           "depois de 'Mensagem de [hora, data] Nome:', com quem a mandou: confira se a condição já aconteceu antes de "
+           "depois de 'Mensagem de [hora, data] Nome:', com quem a mandou; página longa chega com o início e o fim juntos, "
+           "e numa conversa as mensagens mais novas ficam no FIM (leia a última parte com read_page se a última "
+           "mensagem não aparecer; nunca diga qual é a última só pelo início). Confira se a condição já aconteceu antes de "
            "vigiar e, se já aconteceu, diga isso à pessoa em vez de criar a vigia.",
            "Para 'quando acontecer X, faça Y' ('quando abrir vaga, reserve'; 'quando o cliente responder, mande a "
            "proposta'), use 'watch_page' com 'then_do' = Y (só no modo Agir; no Perguntar, explique que precisa do "

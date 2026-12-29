@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.10.3 (2026-12-29)
+
+- Corrigido: na conversa normal, o assistente também é instruído a procurar as mensagens mais novas no fim da página
+  e a nunca dizer qual é a última olhando só o início. Acompanha a extensão 0.10.3, que manda início e fim em todo
+  pedido.
+
 ## 0.10.2 (2026-12-29)
 
 - Corrigido: a vigia concluía "nada novo" numa conversa longa, porque só via o começo. A página com `tail` (início e
