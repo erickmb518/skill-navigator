@@ -1,5 +1,10 @@
 # Histórico de versões
 
+## 0.10.4 (2026-12-29)
+
+- Acompanha a extensão 0.10.4, que espera 5 segundos de silêncio antes de enviar o que foi ditado. O plugin não
+  mudou.
+
 ## 0.10.3 (2026-12-29)
 
 - Corrigido: na conversa normal, o assistente também é instruído a procurar as mensagens mais novas no fim da página
