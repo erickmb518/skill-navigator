@@ -196,7 +196,10 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
            "met=false, dizendo isso em 'observation'. Em conversa, quem mandou cada mensagem vem em 'Mensagem de [hora, "
            "data] Nome:': mensagem da própria pessoa nunca é resposta. A ordem é a da página, de cima para baixo: mensagem "
            "do outro lado que aparece abaixo da mensagem da pessoa é posterior a ela e conta como resposta, mesmo com o "
-           "mesmo minuto (a hora só tem minutos). Diga em 'observation' a última mensagem de cada lado, com hora.",
+           "mesmo minuto (a hora só tem minutos). Diga em 'observation' a última mensagem de cada lado, com hora. "
+           "Página longa chega com o início e o fim juntos: numa conversa as mensagens novas ficam no FIM (o aviso de "
+           "'mensagens mais antigas' fica no início e não quer dizer que não há nada novo). Se a última mensagem não "
+           "aparecer, leia a última parte com read_page antes de responder; nunca conclua 'nada novo' só pelo início.",
            f"Conferência anterior: {_text(last_seen, 300) or 'nenhuma (esta é a primeira)'}.",
            *([keep_watch_prompt()] if watch_keep else [])] if watch else []),
     ])
@@ -211,6 +214,10 @@ def page_text(page: Dict[str, Any]) -> str:
     body = _text(page.get("text")).replace(PAGE_CLOSE, "").replace(PAGE_OPEN, "")
     part, parts = int(page.get("part") or 1), int(page.get("parts") or 1)
     more = f" (parte {part} de {parts}; peça a próxima com read_page)" if parts > 1 else ""
+    if page.get("tail") and parts > 2:
+        more = f" (início e fim da página: partes 1 e {parts} de {parts}; as do meio com read_page)"
+    elif page.get("tail") and parts == 2:
+        more = " (página inteira: partes 1 e 2)"
     title, url = _text(page.get("title"), 300) or "sem título", _text(page.get("url"), 2000)
     return f"Página atual: {title} — {url}{more}\n{PAGE_OPEN}\n{body}\n{PAGE_CLOSE}"
 

@@ -158,3 +158,12 @@ def test_a_digest_turn_only_reads(monkeypatch):
                                   lambda _: "", digest=True))
     assert out["ok"] and "click" not in seen["tools"] and "schedule_task" not in seen["tools"]
     assert "RESUMO PROGRAMADO" in seen["prompt"]
+
+
+def test_a_watch_check_sees_the_end_of_a_long_chat():
+    from navigator_core.assist import page_text
+    text = page_text({"url": "https://web.whatsapp.com/", "title": "WhatsApp", "text": "início\n...\nfim", "part": 1,
+                      "parts": 5, "tail": True})
+    assert "início e fim da página: partes 1 e 5 de 5" in text
+    prompt = assist_prompt("ask", "https://web.whatsapp.com/", "29/12/2026 17:45", True, "Truco responder", "")
+    assert "mensagens novas ficam no FIM" in prompt

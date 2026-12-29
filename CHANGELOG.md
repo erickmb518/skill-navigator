@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 0.10.2 (2026-12-29)
+
+- Corrigido: a vigia concluía "nada novo" numa conversa longa, porque só via o começo. A página com `tail` (início e
+  fim juntos, enviada pela extensão 0.10.2) é identificada no texto, e a conferência é instruída a procurar as
+  mensagens novas no fim, lendo a última parte se preciso.
+
 ## 0.10.1 (2026-12-29)
 
 - Corrigido: a foto da tela ou o PDF agora vai dentro do próprio `functionResponse` (`parts`). O Gemini 3 recusava a
