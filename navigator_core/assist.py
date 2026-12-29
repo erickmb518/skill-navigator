@@ -14,6 +14,7 @@ import httpx
 from navigator_core.agent.loop import trimmed
 from navigator_core.agent.prompt import PAGE_CLOSE, PAGE_OPEN
 from navigator_core.agent.tools import _SPECS, _obj
+from navigator_core.assist_call import call_prompt
 from navigator_core.assist_extras import extra_prompt, extra_tools
 from navigator_core.assist_more import (ROW_RESULT, SEE_SCREEN, batch_row_prompt, clean_notes, digest_prompt,
                                           keep_watch_prompt, more_prompt, more_tools, notes_prompt)
@@ -128,7 +129,8 @@ def assist_tools(mode: str, scheduled: bool = False, watch: bool = False, ecosys
         return [own.get(name) or _SPECS[name] for name in ACT if name != "point_at"] + [SEE_SCREEN, ROW_RESULT]
     names = ACT if mode == "act" else READ
     extra = ([SCHEDULE] if mode == "act" else []) + [WATCH] if not scheduled else []
-    return ([own.get(name) or _SPECS[name] for name in names] + extra + extra_tools(ecosystem, False)
+    return ([own.get(name) or _SPECS[name] for name in names] + extra
+            + extra_tools(ecosystem, False, mode == "act" and not scheduled)
             + more_tools(mode, scheduled) + [REPLY])
 
 
@@ -182,7 +184,7 @@ def assist_prompt(mode: str, page_url: str, now: str = "", scheduled: bool = Fal
            "proposta'), use 'watch_page' com 'then_do' = Y (só no modo Agir; no Perguntar, explique que precisa do "
            "Agir). Y roda sozinho, sem perguntar de novo: escreva exatamente o que fazer, com o texto da mensagem "
            "quando houver."] if not scheduled else []),
-        *extra_prompt(ecosystem, bool(watch)),
+        *extra_prompt(ecosystem, bool(watch), mode == "act" and not scheduled),
         *(more_prompt(mode, scheduled or batch_row) if not watch else []),
         *([batch_row_prompt()] if batch_row else []),
         *notes_prompt(clean_notes(site_notes or [])),
@@ -306,7 +308,8 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
                       model_url: str = "", model_token: str = "", now: str = "",
                       scheduled: bool = False, watch: str = "", last_seen: str = "",
                       ecosystem: bool = False, batch_row: bool = False, watch_keep: bool = False,
-                      site_notes: Optional[List[str]] = None, digest: bool = False) -> Dict[str, Any]:
+                      site_notes: Optional[List[str]] = None, digest: bool = False,
+                      call_transcript: str = "") -> Dict[str, Any]:
     """
     Ask the model for its next move in the conversation.
 
@@ -335,9 +338,12 @@ async def assist_turn(provider: str, model: str, mode: str, page_url: str, messa
             mode = "act"
         if scheduled or batch_row:
             ecosystem = False  # a task's authorization does not reach the other systems; a row only does its task
+        system = assist_prompt(mode, page_url, now, scheduled, watch, last_seen, ecosystem, batch_row and not watch,
+                               watch_keep, site_notes, digest)
+        if not (scheduled or watch or batch_row):  # a call only has a person on the line in a live conversation
+            system = "\n\n".join([system, *call_prompt(call_transcript)])
         reply = await adapter.complete(
-            assist_prompt(mode, page_url, now, scheduled, watch, last_seen, ecosystem, batch_row and not watch,
-                          watch_keep, site_notes, digest),
+            system,
             history, assist_tools(mode, scheduled, bool(watch), ecosystem, batch_row and not watch))
     except NavError as exc:
         return {"ok": False, "error": exc.as_dict()}

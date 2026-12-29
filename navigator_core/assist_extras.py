@@ -62,15 +62,42 @@ ECOSYSTEM_READ = ToolSpec(
     }},
 )
 
+ECOSYSTEM_WRITE_TOOLS = ToolSpec(
+    "ecosystem_write_tools",
+    "Lista o que dá para gravar nos outros sistemas da nexNation em nome da pessoa (criar um lead no nexSpot, um "
+    "contato no nexChat...), com os argumentos de cada gravação. Excluir e cancelar não aparecem: são feitos no "
+    "próprio sistema.",
+    {"type": "object", "additionalProperties": False, "properties": {
+        "system": {"type": "string", "maxLength": 40, "description": "Prefixo do sistema (ex.: spot). Vazio lista todos."},
+    }},
+)
 
-def extra_tools(ecosystem: bool, watch: bool) -> List[ToolSpec]:
-    """Table tools always (but in a watch check); the ecosystem ones only when the extension can reach them."""
+ECOSYSTEM_WRITE = ToolSpec(
+    "ecosystem_write",
+    "Grava em outro sistema da nexNation em nome da pessoa (ex.: criar o lead com os dados desta página). A pessoa "
+    "vê um cartão com o sistema, o resumo e os campos, e só depois do Sim a gravação acontece. Use o nome e os "
+    "argumentos que 'ecosystem_write_tools' mostrou; nunca adivinhe. Uma gravação por chamada.",
+    {"type": "object", "additionalProperties": False, "required": ["tool", "summary"], "properties": {
+        "tool": {"type": "string", "maxLength": 120, "description": "Nome da gravação (ex.: spot_lead_criar)."},
+        "summary": {"type": "string", "minLength": 3, "maxLength": 300,
+                    "description": "O que vai ser gravado, em uma frase para o cartão (ex.: Criar o lead Ana Lima, "
+                                   "telefone 81 99999-0000, no nexSpot)."},
+        "arguments_json": {"type": "string", "maxLength": 4000,
+                           "description": "Argumentos como texto JSON, no formato do esquema da gravação."},
+    }},
+)
+
+
+def extra_tools(ecosystem: bool, watch: bool, write: bool = False) -> List[ToolSpec]:
+    """Table tools always (but in a watch check); the ecosystem ones only when the extension can reach them, and the
+    ones that write only in the Agir mode with a person looking (``write``)."""
     if watch:
         return []
-    return [TABLE_ADD, TABLE_SAVE] + ([ECOSYSTEM_TOOLS, ECOSYSTEM_READ] if ecosystem else [])
+    return [TABLE_ADD, TABLE_SAVE] + ([ECOSYSTEM_TOOLS, ECOSYSTEM_READ] if ecosystem else []) \
+        + ([ECOSYSTEM_WRITE_TOOLS, ECOSYSTEM_WRITE] if ecosystem and write else [])
 
 
-def extra_prompt(ecosystem: bool, watch: bool) -> List[str]:
+def extra_prompt(ecosystem: bool, watch: bool, write: bool = False) -> List[str]:
     """Guidance lines for the extra tools."""
     if watch:
         return []
@@ -82,4 +109,12 @@ def extra_prompt(ecosystem: bool, watch: bool) -> List[str]:
         lines.append("Dados de outros sistemas da nexNation (um lead do nexSpot, um cliente do nexChat, uma "
                      "campanha do nexTalk): chame 'ecosystem_tools' e depois 'ecosystem_read'. Você só consulta. "
                      "Para preencher um portal com esses dados, consulte primeiro e escreva depois, no modo Agir.")
+    if ecosystem and write:
+        lines.append("Para GRAVAR num desses sistemas ('salve este contato como lead no nexSpot', 'crie o contato no "
+                     "nexChat'): chame 'ecosystem_write_tools', confira os campos obrigatórios (consulte antes se o "
+                     "registro já existe, para não duplicar) e chame 'ecosystem_write' com um resumo claro. A pessoa "
+                     "aprova no cartão; se recusar, não insista. Excluir, cancelar e configurar não se fazem por aqui.")
+    elif ecosystem:
+        lines.append("Gravar nos outros sistemas (criar lead, contato) só no modo Agir: se pedirem no Perguntar, diga "
+                     "para trocar para Agir.")
     return lines

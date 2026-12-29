@@ -1,5 +1,15 @@
 # Histórico de versões
 
+## 0.11.0 (2026-12-29)
+
+- **Novo:** `ecosystem_write_tools` e `ecosystem_write` (`tool`, `summary`, `arguments_json`). Só aparecem no modo
+  `act`, com uma pessoa olhando: nunca em tarefa programada, lote, vigia ou resumo. Quem mostra o cartão e grava é a
+  extensão, pelo nexStudio (`/api/ecossistema/escrita/*`, com `confirmado`). No modo `ask`, a instrução manda trocar
+  para Agir.
+- **Novo:** parâmetro `call_transcript` de `browse_assist_turn` (até 60 mil caracteres, usados os últimos 12 mil). É a
+  transcrição da ligação em andamento, marcada como dado de terceiros (`<transcricao_da_ligacao>`), só em conversa ao
+  vivo. Respostas curtas, terminando em "Próximo passo:". O plugin não guarda a transcrição.
+
 ## 0.10.6 (2026-12-29)
 
 - Acompanha a extensão 0.10.6 (espera de 5 segundos depois da resposta). O plugin não mudou.
