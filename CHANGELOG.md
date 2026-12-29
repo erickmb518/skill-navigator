@@ -1,5 +1,9 @@
 # Histórico de versões
 
+## 0.10.6 (2026-12-29)
+
+- Acompanha a extensão 0.10.6 (espera de 5 segundos depois da resposta). O plugin não mudou.
+
 ## 0.10.5 (2026-12-29)
 
 - Acompanha a extensão 0.10.5, que junta o microfone e a conversa contínua num botão só. O plugin não mudou.
